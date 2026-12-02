@@ -74,17 +74,19 @@ UID, оканчивающийся на `0`, имитирует ошибку Doni
 ## Деплой
 
 ```
-https://<сайт>.netlify.app        web/    → Netlify
-https://<админка>.netlify.app     admin/  → Netlify
+https://faapay-shop.netlify.app   web/    → Netlify
+https://faapay-admin.netlify.app  admin/  → Netlify
 https://itachi-api.bilimnuru.com  server/ → VPS Jino (Ubuntu)
 ```
 
 Фронты ходят на `/api/...` у себя же, а Netlify проксирует это на API (файл `_redirects` создаётся при сборке
 из переменной `API_ORIGIN`). Поэтому не нужен CORS, и куки админки работают как на одном домене.
 
-### 1. DNS (панель Jino → домен bilimnuru.com)
+### 1. Поддомен (панель Jino → домен bilimnuru.com)
 
-Добавить A-запись: имя `itachi-api`, значение — IP сервера. Проверить: `ping itachi-api.bilimnuru.com`.
+«Поддомены» → «Добавить поддомен» → `itachi-api`, привязка **VPS**. DNS уже покрыт записью `*.bilimnuru.com`.
+HTTPS делает прокси Jino: сертификат для поддомена он выпускает сам за 5–10 минут. На VPS приходит
+обычный HTTP на порт 80, поэтому certbot на сервере не нужен.
 
 ### 2. Сервер (по SSH, от root)
 
@@ -104,7 +106,7 @@ nano /opt/itachi/app/server/.env
 
 ```
 PORT=3100
-PUBLIC_SITE_URL=https://<сайт>.netlify.app
+PUBLIC_SITE_URL=https://faapay-shop.netlify.app
 TRUST_PROXY=2
 TELEGRAM_BOT_TOKEN=...
 DONIX_API_KEY=...
@@ -119,8 +121,6 @@ journalctl -u itachi-api -f          # логи, здесь же /claim КОД
 
 cp /opt/itachi/app/deploy/nginx-itachi-api.conf /etc/nginx/conf.d/itachi-api.conf
 nginx -t && systemctl reload nginx
-apt install -y certbot python3-certbot-nginx
-certbot --nginx -d itachi-api.bilimnuru.com
 curl https://itachi-api.bilimnuru.com/api/health
 ```
 
@@ -141,10 +141,10 @@ sed -i 's/^#\?SystemMaxUse=.*/SystemMaxUse=100M/' /etc/systemd/journald.conf && 
 
 Add new site → Import from Git → этот репозиторий:
 
-| | Base directory | Переменные окружения |
+| Project name | Base directory | Переменные окружения |
 |---|---|---|
-| Сайт | `web` | `API_ORIGIN=https://itachi-api.bilimnuru.com` |
-| Админка | `admin` | `API_ORIGIN=https://itachi-api.bilimnuru.com` |
+| `faapay-shop` | `web` | `API_ORIGIN=https://itachi-api.bilimnuru.com` |
+| `faapay-admin` | `admin` | `API_ORIGIN=https://itachi-api.bilimnuru.com` |
 
 Остальное Netlify возьмёт из `netlify.toml`. Без `API_ORIGIN` сборка на Netlify падает с ошибкой — так и задумано.
 
