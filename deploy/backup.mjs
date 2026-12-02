@@ -2,7 +2,7 @@ import { mkdirSync, readdirSync, unlinkSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
-const [dbPath = "/opt/itachi/server/data/itachi.db", dir = "/opt/itachi/backups", keep = "7"] = process.argv.slice(2);
+const [dbPath = "/opt/itachi/app/server/data/itachi.db", dir = "/opt/itachi/backups", keep = "7"] = process.argv.slice(2);
 
 mkdirSync(dir, { recursive: true });
 const target = join(dir, `itachi-${new Date().toISOString().slice(0, 10)}.db`);

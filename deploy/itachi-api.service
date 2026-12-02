@@ -5,8 +5,8 @@ Wants=network-online.target
 
 [Service]
 User=itachi
-WorkingDirectory=/opt/itachi/server
-ExecStart=/usr/bin/node --env-file-if-exists=.env src/index.ts
+WorkingDirectory=/opt/itachi/app/server
+ExecStart=/opt/itachi/node/bin/node --env-file-if-exists=.env src/index.ts
 Restart=always
 RestartSec=5
 Environment=NODE_ENV=production

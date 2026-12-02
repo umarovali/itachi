@@ -88,18 +88,16 @@ https://itachi-api.bilimnuru.com  server/ → VPS Jino (Ubuntu)
 
 ### 2. Сервер (по SSH, от root)
 
-Перед этим: `ss -ltnp | grep 3100` — порт должен быть свободен (если занят — поменять `PORT` в `.env`
-и `proxy_pass` в конфиге nginx).
+На сервере уже работают другие проекты (системная Node 22, nginx, pm2), их не трогаем.
+Для Itachi ставится отдельная Node 24 в `/opt/itachi/node`. API слушает порт 3100.
 
 ```bash
-curl -fsSL https://deb.nodesource.com/setup_24.x | bash -
-apt install -y nodejs nginx certbot python3-certbot-nginx git
-
 useradd --system --create-home --home-dir /opt/itachi --shell /usr/sbin/nologin itachi
-sudo -u itachi git clone https://github.com/umarovali/itachi.git /opt/itachi
-sudo -u itachi npm --prefix /opt/itachi/server ci --omit=dev
-sudo -u itachi cp /opt/itachi/server/.env.example /opt/itachi/server/.env
-nano /opt/itachi/server/.env
+sudo -u itachi git clone https://github.com/umarovali/itachi.git /opt/itachi/app
+bash /opt/itachi/app/deploy/install-node.sh
+sudo -u itachi env PATH=/opt/itachi/node/bin:$PATH npm --prefix /opt/itachi/app/server ci --omit=dev
+sudo -u itachi cp /opt/itachi/app/server/.env.example /opt/itachi/app/server/.env
+nano /opt/itachi/app/server/.env
 ```
 
 В `.env` на сервере:
@@ -114,17 +112,14 @@ DONIX_WEBHOOK_SECRET=...
 SUPERADMIN_TG_ID=...
 ```
 
-Если репозиторий приватный, для `git clone` нужен токен GitHub (Settings → Developer settings →
-Fine-grained token, доступ только на чтение этого репозитория).
-
 ```bash
-cp /opt/itachi/deploy/itachi-api.service /etc/systemd/system/
+cp /opt/itachi/app/deploy/itachi-api.service /etc/systemd/system/
 systemctl daemon-reload && systemctl enable --now itachi-api
 journalctl -u itachi-api -f          # логи, здесь же /claim КОД
 
-cp /opt/itachi/deploy/nginx-itachi-api.conf /etc/nginx/sites-available/itachi-api
-ln -s /etc/nginx/sites-available/itachi-api /etc/nginx/sites-enabled/
+cp /opt/itachi/app/deploy/nginx-itachi-api.conf /etc/nginx/conf.d/itachi-api.conf
 nginx -t && systemctl reload nginx
+apt install -y certbot python3-certbot-nginx
 certbot --nginx -d itachi-api.bilimnuru.com
 curl https://itachi-api.bilimnuru.com/api/health
 ```
@@ -133,14 +128,14 @@ curl https://itachi-api.bilimnuru.com/api/health
 
 ```bash
 sed -i 's/^#\?SystemMaxUse=.*/SystemMaxUse=100M/' /etc/systemd/journald.conf && systemctl restart systemd-journald
-(crontab -l 2>/dev/null; echo "30 3 * * * /usr/bin/node /opt/itachi/deploy/backup.mjs >> /var/log/itachi-backup.log 2>&1") | crontab -
+(crontab -l 2>/dev/null; echo "30 3 * * * /opt/itachi/node/bin/node /opt/itachi/app/deploy/backup.mjs >> /var/log/itachi-backup.log 2>&1") | crontab -
 ```
 
 Бэкапы лежат на том же диске — время от времени скачивайте `/opt/itachi/backups/` к себе.
-Перенести локальную базу: остановить сервис, загрузить `itachi.db` в `/opt/itachi/server/data/`
+Перенести локальную базу: остановить сервис, загрузить `itachi.db` в `/opt/itachi/app/server/data/`
 (владелец `itachi`), запустить.
 
-Обновление после `git push`: `bash /opt/itachi/deploy/update.sh`.
+Обновление после `git push`: `bash /opt/itachi/app/deploy/update.sh`.
 
 ### 3. Netlify (два сайта из одного репозитория)
 
