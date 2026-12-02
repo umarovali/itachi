@@ -446,23 +446,27 @@ export function startBot(): void {
   }, 60_000).unref();
 
   void (async () => {
-    try {
-      const me = await tg<{ username: string }>("getMe");
-      botUsername = me.username;
-      await tg("setMyCommands", {
-        commands: [
-          { command: "orders", description: "Заказы на проверке" },
-          { command: "problems", description: "Заказы с ошибками" },
-          { command: "balance", description: "Баланс Donix" },
-          { command: "stats", description: "Статистика за сегодня" },
-          { command: "rates", description: "Курсы и наценка" },
-          { command: "help", description: "Все команды" },
-        ],
-      });
-      log.info(`Telegram-бот @${me.username} запущен`);
-    } catch (e) {
-      log.error("Telegram: не удалось запустить бота — проверьте токен", (e as Error).message);
-      return;
+    for (;;) {
+      try {
+        const me = await tg<{ username: string }>("getMe");
+        await tg("setMyCommands", {
+          commands: [
+            { command: "orders", description: "Заказы на проверке" },
+            { command: "problems", description: "Заказы с ошибками" },
+            { command: "balance", description: "Баланс Donix" },
+            { command: "stats", description: "Статистика за сегодня" },
+            { command: "rates", description: "Курсы и наценка" },
+            { command: "help", description: "Все команды" },
+          ],
+        });
+        botUsername = me.username;
+        log.info(`Telegram-бот @${me.username} запущен`);
+        break;
+      } catch (e) {
+        const err = e as Error & { cause?: { code?: string } };
+        log.error("Telegram: не удалось запустить бота, повтор через минуту", err.cause?.code ?? err.message);
+        await new Promise((r) => setTimeout(r, 60_000));
+      }
     }
     let offset = 0;
     for (;;) {
