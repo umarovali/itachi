@@ -1,6 +1,4 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { existsSync } from "node:fs";
-import { join } from "node:path";
 import express, { type NextFunction, type Request, type Response } from "express";
 import { z } from "zod";
 import { getProduct, publicCatalog } from "./catalog.ts";
@@ -57,6 +55,10 @@ export function createApp() {
   const app = express();
   app.disable("x-powered-by");
   app.set("trust proxy", config.trustProxy);
+  app.use("/api", (_req, res, next) => {
+    res.set("Cache-Control", "no-store");
+    next();
+  });
 
   app.post("/api/webhooks/donix", express.raw({ type: "*/*", limit: "100kb" }), (req, res) => {
     const raw = req.body as Buffer;
@@ -145,16 +147,6 @@ export function createApp() {
   });
 
   app.use("/api", (_req, res) => res.status(404).json({ error: "Not found" }));
-
-  const root = join(import.meta.dirname, "..", "..");
-  const serveSpa = (prefix: string, dir: string) => {
-    if (!existsSync(join(dir, "index.html"))) return;
-    app.use(prefix, express.static(dir, { index: false, maxAge: "1h" }));
-    app.get(prefix === "/" ? "*" : `${prefix}*`, (_req, res) => res.sendFile(join(dir, "index.html")));
-  };
-  app.get("/admin", (req, res, next) => (req.path === "/admin" ? res.redirect(301, "/admin/") : next()));
-  serveSpa("/admin/", join(root, "admin", "dist"));
-  serveSpa("/", join(root, "web", "dist"));
 
   app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
     if (err instanceof UserError) return res.status(err.status).json({ error: err.message });

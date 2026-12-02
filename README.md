@@ -5,8 +5,9 @@
 
 ```
 web/     сайт (React + TypeScript + Vite)
-admin/   админка (React + TypeScript + Vite), адрес /admin/
-server/  сервер (Node.js + TypeScript, SQLite): Donix, вебхуки, курсы, Telegram-бот, вход в админку
+admin/   админка (React + TypeScript + Vite)
+server/  API (Node.js + TypeScript, SQLite): Donix, вебхуки, курсы, Telegram-бот, вход в админку
+deploy/  файлы для VPS: systemd, nginx, бэкап, обновление
 ```
 
 ## Запуск
@@ -16,7 +17,7 @@ server/  сервер (Node.js + TypeScript, SQLite): Donix, вебхуки, к�
 ```bash
 npm run install:all          # один раз
 cp server/.env.example server/.env   # один раз, потом заполнить
-npm run dev                  # сервер (3000) + сайт (http://localhost:5173) + админка (http://localhost:5174/admin/)
+npm run dev                  # сервер (3000) + сайт (http://localhost:5173) + админка (http://localhost:5174)
 ```
 
 ## Настройка `server/.env`
@@ -70,17 +71,90 @@ UID, оканчивающийся на `0`, имитирует ошибку Doni
 `/orders` · `/problems` · `/order КОД` · `/balance` · `/stats` · `/rates` · `/markup 12` · `/sync` ·
 `/promo КОД 5 [лимит]` · `/promo_off КОД` · суперадмин: `/admins` · `/addadmin ID имя` · `/deladmin ID`
 
-## Деплой на Render
+## Деплой
 
-Один Web Service: сервер отдаёт и API, и собранный сайт (`/`), и админку (`/admin/`). Настройки — в `render.yaml`.
+```
+https://<сайт>.netlify.app        web/    → Netlify
+https://<админка>.netlify.app     admin/  → Netlify
+https://itachi-api.bilimnuru.com  server/ → VPS Jino (Ubuntu)
+```
 
-1. Залить репозиторий на GitHub (файл `server/.env` и папка `server/data/` в git не попадают).
-2. Render → **New → Blueprint** → выбрать репозиторий → Render прочитает `render.yaml`.
-3. Заполнить секреты: `PUBLIC_SITE_URL` (`https://<имя>.onrender.com` или свой домен), `TELEGRAM_BOT_TOKEN`,
-   `DONIX_API_KEY`, `DONIX_WEBHOOK_SECRET`.
-4. После первого запуска: **Logs** → найти `/claim КОД` → отправить боту.
-5. В кабинете Donix указать вебхук `https://<домен>/api/webhooks/donix`.
+Фронты ходят на `/api/...` у себя же, а Netlify проксирует это на API (файл `_redirects` создаётся при сборке
+из переменной `API_ORIGIN`). Поэтому не нужен CORS, и куки админки работают как на одном домене.
 
-Нужен платный план (Starter): бесплатный засыпает через 15 минут (бот перестаёт отвечать) и не даёт диск —
-база и чеки стирались бы при каждом деплое. База и чеки лежат на диске `/var/data`.
-Локальную базу можно перенести: Render → Shell → загрузить `itachi.db` в `/var/data/`.
+### 1. DNS (панель Jino → домен bilimnuru.com)
+
+Добавить A-запись: имя `itachi-api`, значение — IP сервера. Проверить: `ping itachi-api.bilimnuru.com`.
+
+### 2. Сервер (по SSH, от root)
+
+Перед этим: `ss -ltnp | grep 3100` — порт должен быть свободен (если занят — поменять `PORT` в `.env`
+и `proxy_pass` в конфиге nginx).
+
+```bash
+curl -fsSL https://deb.nodesource.com/setup_24.x | bash -
+apt install -y nodejs nginx certbot python3-certbot-nginx git
+
+useradd --system --create-home --home-dir /opt/itachi --shell /usr/sbin/nologin itachi
+sudo -u itachi git clone https://github.com/umarovali/itachi.git /opt/itachi
+sudo -u itachi npm --prefix /opt/itachi/server ci --omit=dev
+sudo -u itachi cp /opt/itachi/server/.env.example /opt/itachi/server/.env
+nano /opt/itachi/server/.env
+```
+
+В `.env` на сервере:
+
+```
+PORT=3100
+PUBLIC_SITE_URL=https://<сайт>.netlify.app
+TRUST_PROXY=2
+TELEGRAM_BOT_TOKEN=...
+DONIX_API_KEY=...
+DONIX_WEBHOOK_SECRET=...
+SUPERADMIN_TG_ID=...
+```
+
+Если репозиторий приватный, для `git clone` нужен токен GitHub (Settings → Developer settings →
+Fine-grained token, доступ только на чтение этого репозитория).
+
+```bash
+cp /opt/itachi/deploy/itachi-api.service /etc/systemd/system/
+systemctl daemon-reload && systemctl enable --now itachi-api
+journalctl -u itachi-api -f          # логи, здесь же /claim КОД
+
+cp /opt/itachi/deploy/nginx-itachi-api.conf /etc/nginx/sites-available/itachi-api
+ln -s /etc/nginx/sites-available/itachi-api /etc/nginx/sites-enabled/
+nginx -t && systemctl reload nginx
+certbot --nginx -d itachi-api.bilimnuru.com
+curl https://itachi-api.bilimnuru.com/api/health
+```
+
+Диск маленький — ограничить логи и включить ежедневный бэкап базы (хранятся 7 последних):
+
+```bash
+sed -i 's/^#\?SystemMaxUse=.*/SystemMaxUse=100M/' /etc/systemd/journald.conf && systemctl restart systemd-journald
+(crontab -l 2>/dev/null; echo "30 3 * * * /usr/bin/node /opt/itachi/deploy/backup.mjs >> /var/log/itachi-backup.log 2>&1") | crontab -
+```
+
+Бэкапы лежат на том же диске — время от времени скачивайте `/opt/itachi/backups/` к себе.
+Перенести локальную базу: остановить сервис, загрузить `itachi.db` в `/opt/itachi/server/data/`
+(владелец `itachi`), запустить.
+
+Обновление после `git push`: `bash /opt/itachi/deploy/update.sh`.
+
+### 3. Netlify (два сайта из одного репозитория)
+
+Add new site → Import from Git → этот репозиторий:
+
+| | Base directory | Переменные окружения |
+|---|---|---|
+| Сайт | `web` | `API_ORIGIN=https://itachi-api.bilimnuru.com` |
+| Админка | `admin` | `API_ORIGIN=https://itachi-api.bilimnuru.com` |
+
+Остальное Netlify возьмёт из `netlify.toml`. Без `API_ORIGIN` сборка на Netlify падает с ошибкой — так и задумано.
+
+### 4. После запуска
+
+- В кабинете Donix вебхук: `https://itachi-api.bilimnuru.com/api/webhooks/donix`.
+- Проверить, что в логах при входе в админку виден ваш настоящий IP, а не IP Netlify
+  (от этого зависят лимиты запросов). Если виден IP Netlify — написать, поправим `TRUST_PROXY`.

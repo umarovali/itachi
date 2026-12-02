@@ -1,0 +1,16 @@
+[Unit]
+Description=Itachi Store API
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=itachi
+WorkingDirectory=/opt/itachi/server
+ExecStart=/usr/bin/node --env-file-if-exists=.env src/index.ts
+Restart=always
+RestartSec=5
+Environment=NODE_ENV=production
+MemoryMax=600M
+
+[Install]
+WantedBy=multi-user.target
