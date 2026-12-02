@@ -19,6 +19,7 @@ export const config = {
 
   telegram: {
     token: str("TELEGRAM_BOT_TOKEN"),
+    apiBase: str("TELEGRAM_API_BASE", "https://api.telegram.org").replace(/\/$/, ""),
   },
   superadminTgId: num("SUPERADMIN_TG_ID", 0),
 

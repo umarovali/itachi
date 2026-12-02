@@ -148,6 +148,12 @@ Add new site → Import from Git → этот репозиторий:
 
 Остальное Netlify возьмёт из `netlify.toml`. Без `API_ORIGIN` сборка на Netlify падает с ошибкой — так и задумано.
 
+### Telegram с сервера Jino заблокирован
+
+Бот ходит в Telegram через Netlify: в проекте `faapay-admin` задана переменная `TG_RELAY_PATH` (секретный путь,
+не короче 16 символов), а на сервере в `.env` — `TELEGRAM_API_BASE=https://faapay-admin.netlify.app/<TG_RELAY_PATH>`.
+Без `TELEGRAM_API_BASE` бот ходит напрямую в api.telegram.org.
+
 ### 4. После запуска
 
 - В кабинете Donix вебхук: `https://itachi-api.bilimnuru.com/api/webhooks/donix`.

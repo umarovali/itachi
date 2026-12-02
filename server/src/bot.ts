@@ -471,7 +471,7 @@ export function startBot(): void {
     let offset = 0;
     for (;;) {
       try {
-        const updates = await tg<TgUpdate[]>("getUpdates", { offset, timeout: 30, allowed_updates: ["message", "callback_query"] }, 40_000);
+        const updates = await tg<TgUpdate[]>("getUpdates", { offset, timeout: 20, allowed_updates: ["message", "callback_query"] }, 30_000);
         for (const u of updates) {
           offset = u.update_id + 1;
           await handleUpdate(u).catch((e) => log.error("bot update failed", e));

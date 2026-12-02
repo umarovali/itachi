@@ -21,7 +21,7 @@ export interface TgUpdate {
 export class TelegramError extends Error {}
 
 export async function tg<T = unknown>(method: string, params: Record<string, unknown> = {}, timeoutMs = 20_000): Promise<T> {
-  const res = await fetch(`https://api.telegram.org/bot${config.telegram.token}/${method}`, {
+  const res = await fetch(`${config.telegram.apiBase}/bot${config.telegram.token}/${method}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(params),
@@ -59,7 +59,7 @@ async function sendFile(method: "sendPhoto" | "sendDocument", field: "photo" | "
   form.append("caption", caption);
   form.append("parse_mode", "HTML");
   form.append(field, new Blob([new Uint8Array(data)]), filename);
-  const res = await fetch(`https://api.telegram.org/bot${config.telegram.token}/${method}`, { method: "POST", body: form, signal: AbortSignal.timeout(60_000) });
+  const res = await fetch(`${config.telegram.apiBase}/bot${config.telegram.token}/${method}`, { method: "POST", body: form, signal: AbortSignal.timeout(60_000) });
   const json = (await res.json()) as { ok: boolean; result?: { message_id: number }; description?: string };
   if (!json.ok) throw new TelegramError(`${method}: ${json.description}`);
   return json.result!;
