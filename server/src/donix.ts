@@ -130,7 +130,7 @@ class HttpDonix implements DonixClient {
       const o = asObj(unwrap(await this.call("POST", "/validate", { sku, uid, ...(server ? { server, zone: server } : {}) })));
       const valid = o.valid ?? o.ok ?? o.success ?? true;
       return valid
-        ? { ok: true, nickname: pickStr(o, "nickname", "name", "player_name", "username") }
+        ? { ok: true, nickname: pickStr(o, "player_name", "nickname", "username") }
         : { ok: false, error: "invalid_uid" };
     } catch (e) {
       if (e instanceof DonixError && e.code === "invalid_uid") return { ok: false, error: "invalid_uid" };
