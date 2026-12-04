@@ -23,7 +23,8 @@ import {
 import { savePromo, setPromoActive } from "./promos.ts";
 import { getRates } from "./rates.ts";
 import { readFileSync } from "node:fs";
-import { answerCallback, editMessage, esc, sendDocument, sendMessage, sendPhoto, tg, type Keyboard, type TgUpdate } from "./telegram.ts";
+import { createReceiptLink } from "./receipt-links.ts";
+import { answerCallback, editMessage, esc, fileUrlOrigin, sendDocument, sendFileByUrl, sendMessage, sendPhoto, tg, type Keyboard, type TgUpdate } from "./telegram.ts";
 
 let botUsername: string | null = null;
 export const getBotUsername = () => botUsername;
@@ -115,12 +116,23 @@ async function sendReceipt(o: Order): Promise<void> {
     return;
   }
   const ext = file.split(".").pop();
-  const send = ext === "pdf" ? sendDocument : sendPhoto;
-  for (const { tg_id } of listAdmins()) {
-    await send(tg_id, data, `receipt-${o.id}.${ext}`, `🧾 Чек к заказу <b>#${o.id}</b> · ${som(o.amount)}\nПроверь перевод в банке — чек можно подделать.`).catch(
-      (e: Error) => log.warn(`telegram receipt to ${tg_id} failed`, e.message),
-    );
-  }
+  const name = `receipt-${o.id}.${ext}`;
+  const caption = `🧾 Чек к заказу <b>#${o.id}</b> · ${som(o.amount)}
+Проверь перевод в банке — чек можно подделать.`;
+  const url = fileUrlOrigin ? `${fileUrlOrigin}/api/tg-file/${createReceiptLink(file)}/${name}` : null;
+  const kind = ext === "pdf" ? "document" : "photo";
+  const started = Date.now();
+  await Promise.all(
+    listAdmins().map(async ({ tg_id }) => {
+      try {
+        if (url) await sendFileByUrl(kind, tg_id, url, caption);
+        else await (kind === "document" ? sendDocument : sendPhoto)(tg_id, data, name, caption);
+      } catch (e) {
+        log.warn(`telegram receipt to ${tg_id} failed (${data.length} bytes, ${Date.now() - started} ms)`, (e as Error).message);
+        await sendMessage(tg_id, `🧾 Чек к заказу <b>#${o.id}</b> не загрузился в Telegram — открой его в админке.`).catch(() => undefined);
+      }
+    }),
+  );
 }
 
 async function syncOrderCard(o: Order, forceNew = false): Promise<void> {
@@ -141,8 +153,9 @@ async function syncOrderCard(o: Order, forceNew = false): Promise<void> {
 async function onOrderEvent(e: OrderEvent): Promise<void> {
   const fresh = getOrder(e.order.id) ?? e.order;
   if (e.kind === "paid") {
-    await sendReceipt(fresh);
-    return syncOrderCard(fresh);
+    await syncOrderCard(fresh);
+    void sendReceipt(fresh);
+    return;
   }
   if (fresh.tg_messages.length === 0 && ["awaiting_payment", "expired"].includes(fresh.status)) return;
   await syncOrderCard(fresh);

@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { createReadStream, existsSync } from "node:fs";
 import type { IncomingHttpHeaders } from "node:http";
 import express, { type NextFunction, type Request, type Response } from "express";
 import { z } from "zod";
@@ -10,7 +11,8 @@ import { gameBySlug } from "./games.ts";
 import { log } from "./log.ts";
 import { adminRouter } from "./admin-http.ts";
 import { checkReviewAccess, createReview, publicReviews } from "./reviews.ts";
-import { applyDonixStatus, attachReceipt, cancelByCustomer, checkPromo, createOrder, getOrder, markPaid, publicOrder, UserError } from "./orders.ts";
+import { applyDonixStatus, attachReceipt, cancelByCustomer, checkPromo, createOrder, getOrder, markPaid, publicOrder, RECEIPT_MIME, type ReceiptExt, UserError } from "./orders.ts";
+import { resolveReceiptLink } from "./receipt-links.ts";
 
 const hits = new Map<string, { count: number; reset: number }>();
 function rateLimit(name: string, max: number, windowMs: number) {
@@ -116,6 +118,14 @@ export function createApp() {
   app.use("/api/admin", adminRouter());
 
   app.get("/api/health", (_req, res) => res.json({ ok: true, donixMode: config.donix.mock ? "test" : "live" }));
+
+  app.get("/api/tg-file/:token/:name", (req, res) => {
+    const file = resolveReceiptLink(req.params.token);
+    if (!file || !existsSync(file)) return res.status(404).end();
+    res.type(RECEIPT_MIME[file.split(".").pop() as ReceiptExt] ?? "application/octet-stream");
+    res.set("X-Content-Type-Options", "nosniff");
+    createReadStream(file).pipe(res);
+  });
 
   app.get("/api/catalog", (_req, res) => res.json(publicCatalog()));
 

@@ -71,6 +71,11 @@ export const sendPhoto = (chatId: number, data: Buffer, filename: string, captio
 export const sendDocument = (chatId: number, data: Buffer, filename: string, caption: string): Promise<{ message_id: number }> =>
   sendFile("sendDocument", "document", chatId, data, filename, caption);
 
+export const fileUrlOrigin: string | null = /^https:\/\/api\.telegram\.org$/.test(config.telegram.apiBase) ? null : new URL(config.telegram.apiBase).origin;
+
+export const sendFileByUrl = (kind: "photo" | "document", chatId: number, url: string, caption: string): Promise<{ message_id: number }> =>
+  tg<{ message_id: number }>(kind === "photo" ? "sendPhoto" : "sendDocument", { chat_id: chatId, [kind]: url, caption, parse_mode: "HTML" }, 60_000);
+
 export const answerCallback = (id: string, text?: string, alert = false) => tg("answerCallbackQuery", { callback_query_id: id, text, show_alert: alert });
 
 export const esc = (s: unknown): string => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
