@@ -84,3 +84,33 @@
   .currency-art__pile { transform-origin:200px 250px; transition:transform .3s ease; }
   .product-card:hover &, .product-card--active & { .currency-art__pile { transform:scale(1.05); } }
 }
+
+// плитка с фото товара (Free Fire): картинка во всю плитку
+.tile-art:has(.tile-art__photo) { display:block; background:#050c2e; &::before { display:none; } }
+.tile-art__photo {
+  position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block; transition:transform .3s ease;
+  .product-card:hover &, .product-card--active & { transform:scale(1.05); }
+}
+// у фото другое соотношение сторон (480×266): плитки этой игры под него, чтобы фото было видно целиком
+.product-card__tile:has(.tile-art__photo), .game-store__catalog:has(.tile-art__photo) .product-card__tile { aspect-ratio:480 / 266; }
+// вырезанный предмет на синем фоне со свечением
+.tile-art:has(.tile-art__photo--cutout) {
+  background:radial-gradient(55% 60% at 50% 55%, rgba(60, 140, 255, .55), transparent 70%), linear-gradient(160deg, #0d2a9a 0%, #071760 55%, #030a33 100%);
+}
+.tile-art__photo--cutout { inset:4% 4% 3%; width:92%; height:93%; object-fit:contain; filter:drop-shadow(0 8px 12px rgba(0, 0, 0, .45)); }
+// PUBG: золотые UC на тёплом янтарном фоне
+.tile-art:has(.tile-art__photo--pubg) {
+  background:radial-gradient(55% 60% at 50% 55%, rgba(255, 196, 90, .5), transparent 70%), linear-gradient(160deg, #8a5612 0%, #4e2e06 55%, #221202 100%);
+}
+// Mobile Legends: синие кристаллы на фиолетовом фоне
+.tile-art:has(.tile-art__photo--mobile-legends) {
+  background:radial-gradient(55% 60% at 50% 55%, rgba(130, 120, 255, .55), transparent 70%), linear-gradient(160deg, #4a28c4 0%, #26107a 55%, #0f0538 100%);
+}
+// Genshin Impact: голубые кристаллы на глубоком бирюзовом фоне
+.tile-art:has(.tile-art__photo--genshin-impact) {
+  background:radial-gradient(55% 60% at 50% 55%, rgba(80, 200, 255, .45), transparent 70%), linear-gradient(160deg, #13607a 0%, #0a3546 55%, #041821 100%);
+}
+// Roblox: золотые Robux на тёмно-зелёном фоне
+.tile-art:has(.tile-art__photo--roblox) {
+  background:radial-gradient(55% 60% at 50% 55%, rgba(255, 210, 90, .35), transparent 70%), linear-gradient(160deg, #17703f 0%, #0b3d22 55%, #04190d 100%);
+}

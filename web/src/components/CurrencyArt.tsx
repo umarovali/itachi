@@ -13,7 +13,7 @@ interface Theme {
 }
 
 export const THEMES: Record<string, Theme> = {
-  "free-fire": { bg: ["#c04a96", "#7a2462", "#3d0f30"], ray: "#ff9ad6" },
+  "free-fire": { bg: ["#2a5cff", "#0b2490", "#040c38"], ray: "#8fc4ff" },
   pubg: { bg: ["#d29a2c", "#8a5410", "#3a2004"], ray: "#ffd98a" },
   "mobile-legends": { bg: ["#7d5cf0", "#45259e", "#1c0d4a"], ray: "#c9b6ff" },
   roblox: { bg: ["#38b873", "#17703f", "#072a17"], ray: "#9cf3c2" },
