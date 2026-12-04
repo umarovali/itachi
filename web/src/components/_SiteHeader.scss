@@ -2,36 +2,31 @@
 .site-header {
   display:flex; align-items:center; gap:18px; padding:18px 0;
   &__brand { display:flex; align-items:center; gap:10px; flex-shrink:0; }
-  &__name { display:flex; flex-direction:column; line-height:1; }
+  &__logo { width:44px; height:44px; flex-shrink:0; filter:drop-shadow(0 6px 14px rgba(124, 77, 255, .45)); }
   &__wordmark { font-family:v.$font-logo; font-style:italic; font-weight:900; font-size:30px; letter-spacing:.01em; color:v.$ink; }
-  &__tag { margin-top:5px; font-size:9px; font-weight:800; letter-spacing:.12em; color:v.$ink; }
+  &__pay { color:v.$accent; }
 
-  &__nav { display:flex; align-items:center; gap:6px; margin-inline:auto; }
+  &__nav { display:flex; align-items:center; gap:4px; margin-inline:auto; padding:5px; border-radius:16px; background:v.$panel; border:1px solid v.$line; box-shadow:v.$shadow-card; }
   &__link {
-    display:inline-flex; align-items:center; gap:8px; padding:10px 16px; border-radius:v.$radius;
+    display:inline-flex; align-items:center; gap:8px; padding:9px 16px; border-radius:12px;
     font-size:14px; font-weight:600; color:v.$ink;
     &:hover { background:v.$panel-2; }
     &.is-active { background:v.$grad; color:v.$on-accent; box-shadow:0 8px 20px v.$glow; }
   }
 
   &__actions { display:flex; align-items:center; gap:10px; }
-  &__tg {
-    display:inline-flex; align-items:center; gap:8px; height:40px; padding:0 18px;
-    border:1px solid v.$line; border-radius:v.$radius; background:v.$panel; color:v.$ink; font-size:14px; font-weight:600;
-    svg { color:#2aa3e6; }
-    &:hover { border-color:v.$accent-text; }
-  }
 
-  @media (max-width:1000px) {
-    flex-wrap:wrap; row-gap:10px;
-    &__actions { margin-left:auto; }
-    &__nav { order:3; width:100%; margin:0; overflow-x:auto; padding-bottom:2px; }
-    &__link { white-space:nowrap; padding:9px 14px; }
+  // планшеты и телефоны (до 900px): меню и тема — в бургер-меню
+  @media (max-width:900px) {
+    gap:12px;
+    &__nav { display:none; }
+    &__actions { margin-left:auto; .theme-toggle { display:none; } }
   }
-  @media (max-width:640px) {
-    padding:12px 0;
-    &__wordmark { font-size:24px; } &__tag { font-size:7.5px; letter-spacing:.08em; }
-    &__tg { width:38px; padding:0; justify-content:center; span { display:none; } }
+  @media (max-width:760px) {
+    padding:12px 0; gap:8px;
+    &__wordmark { font-size:24px; }
+    &__logo { width:36px; height:36px; }
+    &__actions { gap:8px; }
   }
 }
 .theme-toggle {
@@ -41,22 +36,10 @@
   @media (max-width:640px) { width:38px; height:38px; }
 }
 
-// ===== Узкие телефоны: 320px и меньше =====
-@media (max-width:360px) {
-  .site-header {
-    gap:8px;
-    &__actions { gap:6px; }
-    &__wordmark { font-size:22px; }
-    &__tag { font-size:6.5px; letter-spacing:.05em; }
-    &__link { padding:8px 11px; font-size:13px; gap:6px; }
-  }
-  .theme-toggle { width:36px; height:36px; }
-  .currency-switch__toggle { height:36px; padding:0 9px; gap:5px; font-size:11px; }
-  .lang-switch .currency-switch__toggle { padding:0 8px; }
-  .currency-switch__menu { min-width:160px; max-width:calc(100vw - 24px); }
-  .site-header__tg { width:36px; height:36px; }
+// ===== Узкие телефоны =====
+@media (max-width:420px) {
+  .site-header { &__brand { gap:7px; } &__wordmark { font-size:21px; } &__logo { width:32px; height:32px; } }
 }
-@media (max-width:320px) {
-  .site-header { &__wordmark { font-size:20px; } &__tag { display:none; } }
-  .currency-switch__current-symbol { display:none; }
+@media (max-width:340px) {
+  .site-header { gap:5px; &__wordmark { font-size:18px; } }
 }

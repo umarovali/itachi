@@ -3,11 +3,12 @@ import { api, ApiError, type Me } from "./api";
 import Login from "./pages/Login";
 import Orders from "./pages/Orders";
 import Promos from "./pages/Promos";
+import Reviews from "./pages/Reviews";
 
 export default function App() {
   const [me, setMe] = useState<Me | null>(null);
   const [state, setState] = useState<"loading" | "guest" | "in" | "offline">("loading");
-  const [page, setPage] = useState<"orders" | "promos">("orders");
+  const [page, setPage] = useState<"orders" | "promos" | "reviews">("orders");
 
   const check = useCallback(() => {
     api
@@ -55,6 +56,9 @@ export default function App() {
           <button type="button" className={`topbar__link ${page === "promos" ? "topbar__link--active" : ""}`} onClick={() => setPage("promos")}>
             Промокоды
           </button>
+          <button type="button" className={`topbar__link ${page === "reviews" ? "topbar__link--active" : ""}`} onClick={() => setPage("reviews")}>
+            Отзывы
+          </button>
           {me.role === "superadmin" && <span className="topbar__link topbar__link--soon" title="Скоро">Админы</span>}
         </nav>
         <div className="topbar__me">
@@ -66,7 +70,9 @@ export default function App() {
         </div>
       </header>
       <main className="content">
-        {page === "orders" ? <Orders onUnauthorized={() => setState("guest")} /> : <Promos onUnauthorized={() => setState("guest")} />}
+        {page === "orders" && <Orders onUnauthorized={() => setState("guest")} />}
+        {page === "promos" && <Promos onUnauthorized={() => setState("guest")} />}
+        {page === "reviews" && <Reviews onUnauthorized={() => setState("guest")} />}
       </main>
     </div>
   );

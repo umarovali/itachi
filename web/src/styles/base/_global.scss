@@ -10,7 +10,7 @@ body::before {
     radial-gradient(900px 520px at 45% 112%, v.$glow, transparent 70%);
 }
 body {
-  margin:0; min-height:100vh; overflow-x:hidden; color:v.$ink; background:v.$bg;
+  margin:0; min-height:100vh; color:v.$ink; background:v.$bg;
   font-family:v.$font-body; line-height:1.5; -webkit-font-smoothing:antialiased;
 }
 h1,h2,h3,h4 { font-family:v.$font-display; font-weight:700; margin:0; line-height:1.15; letter-spacing:-.02em; }
@@ -22,7 +22,9 @@ img { max-width:100%; display:block; }
 ::selection { background:v.$accent; color:v.$on-accent; }
 :focus-visible { outline:2px solid v.$accent; outline-offset:2px; }
 .container,.site-container { @include m.container; }
-.page { @include m.container; min-height:100vh; }
+.page { @include m.container; min-height:100vh; min-height:100dvh; display:flex; flex-direction:column; }
+// футер всегда внизу экрана, даже если на странице мало содержимого
+.site-main { flex:1 0 auto; }
 @media (max-width:560px) {
   .page { width:calc(100% - 24px); max-width:calc(100% - 24px); }
   .site-main { min-width:0; }

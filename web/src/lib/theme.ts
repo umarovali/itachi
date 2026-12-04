@@ -7,6 +7,6 @@ export function getTheme(): Theme {
 
 export function applyTheme(t: Theme) {
   document.documentElement.setAttribute("data-theme", t);
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", t === "dark" ? "#0b0f1a" : "#ffffff");
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", t === "dark" ? "#0a0614" : "#ffffff");
   try { localStorage.setItem(KEY, t); } catch { /* ignore */ }
 }

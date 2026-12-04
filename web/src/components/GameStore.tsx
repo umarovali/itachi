@@ -1,17 +1,30 @@
-import { GemCluster } from "./Icons";
+import { GemCluster, IconCoin, IconGrid, IconSparkle, IconTicket, IconTypeGem } from "./Icons";
 import { WinterHero } from "./Winter";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactElement } from "react";
 import type { Game } from "../data/games";
 import { PAY_LINK, PAY_METHOD_ID } from "../data/payment-methods";
-import { clearActiveOrder, loadActiveOrder, saveActiveOrder } from "../lib/active-order";
+import { clearActiveOrder, loadActiveOrder, saveActiveOrder, savePlayerId, saveTelegram } from "../lib/active-order";
 import { api, type Order, type Product } from "../lib/api";
 import { PAY_CURRENCY, formatMoney } from "../lib/currency";
 import { trText, useI18n } from "../lib/i18n";
+import { makeProductArt } from "../lib/product-art";
+import { localizeProductName } from "../lib/product-name";
 import { useStore } from "../lib/store";
 import OrderReceipt from "./OrderReceipt";
 import ProductCard from "./ProductCard";
 import ReceiptPicker from "./ReceiptPicker";
 import Stepper from "./Stepper";
+
+// иконка кнопки фильтра по типу товара
+const TYPE_ICON: Record<string, (p: { size?: number }) => ReactElement> = {
+  diamond: IconTypeGem,
+  voucher: IconTicket,
+  uc: IconCoin,
+  wow: IconCoin,
+  robux: IconCoin,
+  gold: IconCoin,
+  crystal: IconSparkle,
+};
 
 const TELEGRAM_RE = /^@[A-Za-z0-9_]{5,32}$/;
 
@@ -36,15 +49,22 @@ export default function GameStore({ game }: { game: Game }) {
   const { t, lang } = useI18n();
 
   const gameProducts = useMemo(() => catalog?.products.filter((p) => p.game === game.slug) ?? [], [catalog, game.slug]);
+  // группы товаров по типу: [тип, заголовок, товары]
   const groups = useMemo(() => {
     const map = new Map<string, Product[]>();
     for (const p of gameProducts) {
-      const key = trText(game.groupLabels[p.type] ?? "Товары");
-      if (!map.has(key)) map.set(key, []);
-      map.get(key)!.push(p);
+      if (!map.has(p.type)) map.set(p.type, []);
+      map.get(p.type)!.push(p);
     }
-    return [...map.entries()];
+    return [...map.entries()].map(([type, items]) => [type, trText(game.groupLabels[type] ?? "Товары"), items] as const);
   }, [gameProducts, game.groupLabels, lang]);
+
+  // фильтр каталога: "all" или тип товара
+  const [filter, setFilter] = useState("all");
+  useEffect(() => setFilter("all"), [game.slug]);
+  const shownGroups = filter === "all" ? groups : groups.filter(([type]) => type === filter);
+
+  const artOf = useMemo(() => makeProductArt(game.slug, gameProducts), [game.slug, gameProducts, lang]); // lang: подписи на плитках
 
   const [selected, setSelected] = useState<Product | null>(null);
   const [fields, setFields] = useState<Record<string, string>>({});
@@ -138,6 +158,8 @@ export default function GameStore({ game }: { game: Game }) {
       });
       setOrder(created);
       saveActiveOrder(game.slug, created.id);
+      saveTelegram(telegram.trim());
+      savePlayerId((fields.uid ?? "").trim());
       setStep(2);
     } catch (e) {
       setStatus((e as Error).message);
@@ -208,12 +230,34 @@ export default function GameStore({ game }: { game: Game }) {
             <span className="eyebrow">{t("nav.catalog")}</span>
             <h2>{t("catalog.pick")}</h2>
           </div>
-          <span className="game-store__count">{t("catalog.count", { n: gameProducts.length })}</span>
         </div>
         {catalogError && <div className="status status--warn">{t("catalog.error")}</div>}
         {!catalog && !catalogError && <div className="status">{t("catalog.loading")}</div>}
-        {groups.map(([title, items]) => (
-          <div className="game-store__group" key={title}>
+        {groups.length > 0 && (
+          <div className="type-filter" role="radiogroup" aria-label={t("filter.aria")}>
+            {[["all", t("filter.all"), gameProducts.length] as const, ...groups.map(([type, title, items]) => [type, title, items.length] as const)].map(
+              ([type, title, count]) => {
+                const Icon = type === "all" ? IconGrid : TYPE_ICON[type] ?? IconGrid;
+                return (
+                  <button
+                    key={type}
+                    type="button"
+                    role="radio"
+                    aria-checked={filter === type}
+                    className={`type-filter__chip ${filter === type ? "type-filter__chip--active" : ""}`}
+                    onClick={() => setFilter(type)}
+                  >
+                    <span className="type-filter__icon"><Icon size={16} /></span>
+                    {title}
+                    <span className="type-filter__count">{count}</span>
+                  </button>
+                );
+              },
+            )}
+          </div>
+        )}
+        {shownGroups.map(([type, title, items]) => (
+          <div className="game-store__group" key={type}>
             <h3>{title}</h3>
             <div className="game-store__grid">
               {items.map((product) => (
@@ -221,9 +265,11 @@ export default function GameStore({ game }: { game: Game }) {
                   key={product.sku}
                   product={product}
                   active={selected?.sku === product.sku}
+                  art={artOf(product)}
                   onSelect={(p) => {
                     if (step !== 1) return;
-                    setSelected(p);
+                    // повторный клик по выбранному товару снимает выбор
+                    setSelected((prev) => (prev?.sku === p.sku ? null : p));
                     setStatus("");
                   }}
                 />
@@ -236,7 +282,7 @@ export default function GameStore({ game }: { game: Game }) {
       <section className="game-store__order" id="checkout">
         <div className="section-head">
           <div>
-            <span className="eyebrow">Checkout</span>
+            <span className="eyebrow">{t("checkout.eyebrow")}</span>
             <h2>{t("checkout.title")}</h2>
           </div>
         </div>
@@ -247,7 +293,7 @@ export default function GameStore({ game }: { game: Game }) {
             <div className="order-summary">
               {selected ? (
                 <>
-                  <strong>{selected.name}</strong>
+                  <strong>{localizeProductName(selected.name)}</strong>
                   <span>
                     {basePrice === null || finalPrice === null ? "…" : promo ? (
                       <>
@@ -304,7 +350,7 @@ export default function GameStore({ game }: { game: Game }) {
                     autoComplete="off"
                   />
                   <button type="button" className="btn btn--ghost" onClick={applyPromo} disabled={!promoCode.trim()}>
-                    OK
+                    {t("promo.apply")}
                   </button>
                 </div>
               </label>

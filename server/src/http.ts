@@ -8,6 +8,7 @@ import { donix, toStatus } from "./donix.ts";
 import { gameBySlug } from "./games.ts";
 import { log } from "./log.ts";
 import { adminRouter } from "./admin-http.ts";
+import { checkReviewAccess, createReview, publicReviews } from "./reviews.ts";
 import { applyDonixStatus, attachReceipt, cancelByCustomer, checkPromo, createOrder, getOrder, markPaid, publicOrder, UserError } from "./orders.ts";
 
 const hits = new Map<string, { count: number; reset: number }>();
@@ -144,6 +145,22 @@ export function createApp() {
     const o = cancelByCustomer(req.params.id.toUpperCase()) ?? getOrder(req.params.id.toUpperCase());
     if (!o) return res.status(404).json({ error: "Заказ не найден" });
     res.json(publicOrder(o));
+  });
+
+  // Отзывы: читать может любой, оставить — только покупатель с выполненным заказом
+  app.get("/api/reviews", (_req, res) => res.json(publicReviews()));
+
+  const reviewAuth = z.object({ telegram: z.string().max(40), uid: z.string().max(60) });
+  app.post("/api/reviews/check", rateLimit("review-check", 20, 10 * 60_000), (req, res) => {
+    const b = reviewAuth.parse(req.body);
+    res.json(checkReviewAccess(b.telegram, b.uid));
+  });
+
+  const reviewBody = reviewAuth.extend({ orderId: z.string().max(20).optional(), name: z.string().max(60), rating: z.number().int(), text: z.string().max(2000) });
+  app.post("/api/reviews", rateLimit("review", 10, 10 * 60_000), (req, res) => {
+    const review = createReview(reviewBody.parse(req.body));
+    log.info(`review #${review.id} added: ${review.rating}★ ${review.game}`);
+    res.status(201).json(review);
   });
 
   app.use("/api", (_req, res) => res.status(404).json({ error: "Not found" }));

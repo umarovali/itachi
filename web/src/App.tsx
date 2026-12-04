@@ -10,6 +10,7 @@ import { StoreProvider } from "./lib/store";
 import GamePage from "./pages/GamePage";
 import Home from "./pages/Home/Home";
 import OrderPage from "./pages/OrderPage";
+import ReviewsPage from "./pages/ReviewsPage";
 
 function ScrollToTop() {
   const { pathname, hash } = useLocation();
@@ -36,6 +37,7 @@ export default function App() {
             <Routes>
               <Route path="/" element={<Home />} />
               <Route path="/order/:id" element={<OrderPage />} />
+              <Route path="/reviews" element={<ReviewsPage />} />
               <Route path="/:slug" element={<GamePage />} />
             </Routes>
           </main>

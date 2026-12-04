@@ -22,10 +22,10 @@ export const games: Game[] = [
     slug: "free-fire",
     title: "Free Fire",
     shortTitle: "FREE FIRE",
-    description: "Алмазы, Weekly и Monthly — быстрое пополнение по UID.",
+    description: "Алмазы, недельные и месячные ваучеры — быстрое пополнение по UID.",
     accent: "crimson",
     iconUrl: "https://play-lh.googleusercontent.com/cK-U0_B9GrnSy26SNISDuvU_hL4VggyqJ1J5V2oiuyVEfiGo7fzegdBjk0ejXPg3PKK5sPwumdLBbWv8KkBKLQ%3Dw240-h480",
-    groupLabels: { diamond: "Diamonds", voucher: "Наборы и подписки" },
+    groupLabels: { diamond: "Алмазы", voucher: "Наборы и подписки" },
     fields: [{ key: "uid", label: "UID Free Fire", placeholder: "Например: 1234567890" }],
   },
   {
@@ -42,13 +42,13 @@ export const games: Game[] = [
     slug: "mobile-legends",
     title: "Mobile Legends",
     shortTitle: "MOBILE LEGENDS",
-    description: "Diamonds и игровые наборы. Нужны ID игрока и Server ID.",
+    description: "Алмазы и игровые наборы. Нужны ID игрока и ID сервера.",
     accent: "gold",
     iconUrl: "https://play-lh.googleusercontent.com/MztmLpB1-_eFbHnqNzzvzl5zjiOH2BEb0D71uBxZYf_4BEmW3QEPWODhRtyqY7Qz4wRLwQ--Rg1RAjOFqtHSs-o%3Dw240-h480",
-    groupLabels: { diamond: "Diamonds", voucher: "Наборы и подписки" },
+    groupLabels: { diamond: "Алмазы", voucher: "Наборы и подписки" },
     fields: [
-      { key: "uid", label: "ID игрока", placeholder: "Введите Player ID" },
-      { key: "server", label: "Server ID", placeholder: "Например: 1234" },
+      { key: "uid", label: "ID игрока", placeholder: "Введи ID игрока" },
+      { key: "server", label: "ID сервера", placeholder: "Например: 1234" },
     ],
   },
   {
@@ -65,10 +65,10 @@ export const games: Game[] = [
     slug: "genshin-impact",
     title: "Genshin Impact",
     shortTitle: "GENSHIN IMPACT",
-    description: "Genesis Crystals для Genshin Impact с выбором региона.",
+    description: "Кристаллы Сотворения для Genshin Impact с выбором региона.",
     accent: "aqua",
     iconUrl: "https://play-lh.googleusercontent.com/PQEqjOxr-3uZaNHmWoQinLVQQ9fbSegMKXmqgFm5nGgagqC2REH-1er3BguYStWbH3YStijj5WH1DDlwPh2ehw%3Dw240-h480",
-    groupLabels: { crystal: "Genesis Crystals", voucher: "Наборы и подписки" },
+    groupLabels: { crystal: "Кристаллы Сотворения", voucher: "Наборы и подписки" },
     fields: [
       { key: "uid", label: "UID Genshin Impact", placeholder: "Например: 800000000" },
       { key: "server", label: "Сервер", placeholder: "Asia / Europe / America / TW, HK, MO" },
@@ -82,7 +82,7 @@ export const games: Game[] = [
     accent: "orange",
     iconUrl: "https://play-lh.googleusercontent.com/uAfkyiLUpCY5pk4J5hKGb03q3afDOybzE3F25c6rbBTWaEtvhm6-qLTuO5LhLvnSIuHljRxXA7P6MH_6mAdy3w%3Dw240-h480",
     groupLabels: { gold: "Gold" },
-    fields: [{ key: "uid", label: "ID игрока Standoff 2", placeholder: "Введите ID игрока" }],
+    fields: [{ key: "uid", label: "ID игрока Standoff 2", placeholder: "Введи ID игрока" }],
   },
 ];
 

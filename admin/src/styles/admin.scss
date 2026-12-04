@@ -211,3 +211,15 @@ button { cursor: pointer; }
   .promo-form { grid-template-columns: 1fr 1fr; .btn { grid-column: 1 / -1; } input { font-size: 16px; } }
   .promo-row { grid-template-columns: 1fr auto; &__uses { grid-column: 1 / -1; } &__actions { grid-column: 1 / -1; justify-content: flex-start; } }
 }
+
+// Отзывы
+.reviews-admin {
+  &__meta { font-size: 14px; font-weight: 500; color: var(--muted); }
+  &__row.promo-row { grid-template-columns: auto minmax(90px, 1fr) auto 2fr auto; }
+  &__stars { color: #f5b301; letter-spacing: 1px; white-space: nowrap; }
+  &__text { grid-column: 1 / -2; margin: 0; white-space: pre-line; overflow-wrap: anywhere; line-height: 1.5; }
+}
+@media (max-width: 760px) {
+  .reviews-admin__row.promo-row { grid-template-columns: 1fr auto; }
+  .reviews-admin__text { grid-column: 1 / -1; }
+}

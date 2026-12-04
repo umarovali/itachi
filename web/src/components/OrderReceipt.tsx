@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { findGame } from "../data/games";
 import { api, type Order, type OrderStatus } from "../lib/api";
 import { PAY_CURRENCY, formatMoney } from "../lib/currency";
 import { trText, useI18n } from "../lib/i18n";
-
-const formatReceiptDate = (d: Date, locale: string) =>
-  d.toLocaleString(locale, { day: "2-digit", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
+import { formatDate } from "../lib/dates";
+import { localizeProductName } from "../lib/product-name";
 
 const TONES: Record<OrderStatus, "ok" | "wait" | "bad"> = {
   awaiting_payment: "wait",
@@ -69,7 +69,7 @@ export default function OrderReceipt({ order: initial, onNew }: Props) {
       <dl className="order-done__rows">
         <div>
           <dt>{t("order.item")}</dt>
-          <dd>{order.productName}</dd>
+          <dd>{localizeProductName(order.productName)}</dd>
         </div>
         <div>
           <dt>{t("order.game")}</dt>
@@ -89,7 +89,7 @@ export default function OrderReceipt({ order: initial, onNew }: Props) {
         )}
         <div>
           <dt>{t("order.date")}</dt>
-          <dd>{formatReceiptDate(new Date(order.createdAt), locale)}</dd>
+          <dd>{formatDate(new Date(order.createdAt), locale, true)}</dd>
         </div>
       </dl>
       <div className="order-done__total">
@@ -99,6 +99,11 @@ export default function OrderReceipt({ order: initial, onNew }: Props) {
       <p className="order-done__note">
         {t("order.note")} <a href="https://t.me/faapay_support" target="_blank" rel="noreferrer">@faapay_support</a>
       </p>
+      {order.status === "completed" && (
+        <Link className="order-done__review" to={`/reviews?order=${order.id}#write`}>
+          ★ {t("rv.write")}
+        </Link>
+      )}
       {onNew && (
         <button type="button" className="btn btn--primary" onClick={onNew}>
           {t("order.new")}

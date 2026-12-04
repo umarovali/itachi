@@ -1,0 +1,74 @@
+@use "./abstracts/variables" as v;
+// ===== Тёмная тема: стеклянные фиолетовые панели с неоновым свечением =====
+:root[data-theme="dark"] {
+  body::before {
+    background:
+      radial-gradient(700px 480px at 0% 0%, rgba(124, 77, 255, .28), transparent 70%),
+      radial-gradient(760px 560px at 100% 20%, rgba(91, 47, 217, .26), transparent 70%),
+      radial-gradient(900px 560px at 45% 110%, rgba(124, 77, 255, .22), transparent 70%);
+  }
+
+  // стекло: полупрозрачный фон + размытие + светлая кромка сверху
+  .product-card,
+  .game-store__order,
+  .home .features,
+  .home__steps div,
+  .order-done {
+    background: linear-gradient(160deg, rgba(64, 38, 140, .42) 0%, rgba(22, 13, 50, .62) 100%);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07), 0 10px 30px rgba(0, 0, 0, .4);
+  }
+
+  .product-card {
+    &:hover { border-color: rgba(195, 168, 255, .55); }
+    &__go { background: rgba(124, 77, 255, .22); }
+    &--active {
+      border-color: #b794ff;
+      background: linear-gradient(160deg, rgba(110, 66, 230, .55) 0%, rgba(34, 18, 80, .8) 100%);
+      box-shadow: 0 0 0 1px #b794ff, 0 0 28px rgba(139, 92, 246, .6), inset 0 0 22px rgba(167, 139, 250, .18);
+    }
+  }
+
+
+  .game-store__hero,
+  .hero {
+    border: 1px solid rgba(167, 139, 250, .22);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), 0 20px 60px rgba(91, 47, 217, .35);
+  }
+
+  // «КАТАЛОГ» и т. п. — пилюля как в макете
+  .game-store .eyebrow {
+    display: inline-block; padding: 6px 14px; border-radius: 999px;
+    background: rgba(124, 77, 255, .18); border: 1px solid rgba(167, 139, 250, .35);
+  }
+  .game-store .section-head h2 { font-weight: 800; }
+  .game-store__group h3 { color: #c3a8ff; text-shadow: 0 0 14px rgba(139, 92, 246, .6); }
+
+  .game-store .order-summary { border: 1px solid rgba(167, 139, 250, .18); }
+  .game-store .order-form input,
+  .game-store .payment-box input { background: rgba(12, 7, 30, .6); }
+  .game-store .btn--primary,
+  .hero__cta {
+    background: linear-gradient(135deg, #a47bff 0%, #6a35f0 100%);
+    border-color: transparent;
+    box-shadow: 0 10px 28px rgba(124, 77, 255, .5), inset 0 1px 0 rgba(255, 255, 255, .25);
+  }
+
+  .site-header__link.is-active { box-shadow: 0 0 22px rgba(139, 92, 246, .6); }
+  .site-header__pay { color: #9b6dff; }
+  .site-footer__btn,
+  .theme-toggle { background: rgba(30, 18, 66, .6); }
+}
+
+// окно «Валюта и язык» — непрозрачное
+:root[data-theme="dark"] {
+  .locale-modal { background: rgba(4, 2, 12, .6); }
+  .locale-modal__box { background: #140c2e; box-shadow: 0 30px 80px rgba(0, 0, 0, .6), 0 0 0 1px rgba(167, 139, 250, .2); }
+  .cur-option, .lang-option, .locale-modal__close { background: rgba(124, 77, 255, .12); }
+  .cur-option--active { background: rgba(124, 77, 255, .22); border-color: #b794ff; }
+  .cur-option__sym { background: rgba(255, 255, 255, .08); }
+  .cur-option:hover:not(.cur-option--active) { background: rgba(124, 77, 255, .2); .cur-option__sym { background: rgba(124, 77, 255, .35); color: #fff; } }
+  .lang-option--active, .lang-option--active:hover { background: v.$grad; }
+  .locale-btn { background: rgba(30, 18, 66, .6); }
+}

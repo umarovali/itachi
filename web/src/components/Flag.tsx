@@ -1,49 +1,80 @@
-import type { Lang } from "../lib/i18n";
+import { useId, type ReactElement } from "react";
 
-/** Флаги в SVG (эмодзи-флаги не отображаются на Windows) */
-export default function Flag({ lang, size = 20 }: { lang: Lang; size?: number }) {
+export type Country = "kg" | "ru" | "kz" | "uz" | "gb";
+
+/** Круглые флаги в SVG (эмодзи-флаги не отображаются на Windows) */
+export default function Flag({ country, size = 20 }: { country: Country; size?: number }) {
+  const clip = "flag-" + useId().replace(/[^a-zA-Z0-9_-]/g, "");
   return (
-    <svg className="flag" viewBox="0 0 24 16" width={size} height={(size * 16) / 24} aria-hidden="true" focusable="false">
-      {lang === "ru" && (
-        <>
-          <rect width="24" height="16" fill="#fff" />
-          <rect y="5.33" width="24" height="5.34" fill="#0039a6" />
-          <rect y="10.67" width="24" height="5.33" fill="#d52b1e" />
-        </>
-      )}
-      {lang === "ky" && (
-        <>
-          <rect width="24" height="16" fill="#e8112d" />
-          <circle cx="12" cy="8" r="4.6" fill="#ffef00" />
-          <circle cx="12" cy="8" r="2.7" fill="#e8112d" />
-          <path d="M9.6 6.6c1.6.4 3.2.4 4.8 0M9.6 9.4c1.6-.4 3.2-.4 4.8 0" stroke="#ffef00" strokeWidth=".7" fill="none" />
-        </>
-      )}
-      {lang === "uz" && (
-        <>
-          <rect width="24" height="5.33" fill="#0099b5" />
-          <rect y="5.33" width="24" height="5.34" fill="#fff" />
-          <rect y="10.67" width="24" height="5.33" fill="#1eb53a" />
-          <rect y="5" width="24" height=".6" fill="#ce1126" />
-          <rect y="10.4" width="24" height=".6" fill="#ce1126" />
-          <circle cx="5" cy="2.7" r="1.9" fill="#fff" />
-          <circle cx="5.8" cy="2.7" r="1.7" fill="#0099b5" />
-          <g fill="#fff">
-            <circle cx="9" cy="1.3" r=".5" /><circle cx="11" cy="1.3" r=".5" /><circle cx="13" cy="1.3" r=".5" />
-            <circle cx="10" cy="2.9" r=".5" /><circle cx="12" cy="2.9" r=".5" />
-            <circle cx="11" cy="4.3" r=".5" />
-          </g>
-        </>
-      )}
-      {lang === "en" && (
-        <g transform="scale(0.4 0.5333)">
-          <rect width="60" height="30" fill="#012169" />
-          <path d="M0 0 60 30M60 0 0 30" stroke="#fff" strokeWidth="6" />
-          <path d="M0 0 60 30M60 0 0 30" stroke="#c8102e" strokeWidth="2" />
-          <path d="M30 0v30M0 15h60" stroke="#fff" strokeWidth="10" />
-          <path d="M30 0v30M0 15h60" stroke="#c8102e" strokeWidth="6" />
-        </g>
-      )}
+    <svg className="flag" viewBox="0 0 32 32" width={size} height={size} aria-hidden="true" focusable="false">
+      <defs>
+        <clipPath id={clip}>
+          <circle cx="16" cy="16" r="16" />
+        </clipPath>
+      </defs>
+      <g clipPath={`url(#${clip})`}>{FLAGS[country]}</g>
+      <circle cx="16" cy="16" r="15.5" fill="none" stroke="rgba(0,0,0,.12)" />
     </svg>
   );
 }
+
+const sunRays = (cx: number, cy: number, r1: number, r2: number, n: number, color: string, w: number) => (
+  <g stroke={color} strokeWidth={w} strokeLinecap="round">
+    {Array.from({ length: n }, (_, i) => {
+      const a = (i / n) * Math.PI * 2;
+      return <line key={i} x1={cx + Math.cos(a) * r1} y1={cy + Math.sin(a) * r1} x2={cx + Math.cos(a) * r2} y2={cy + Math.sin(a) * r2} />;
+    })}
+  </g>
+);
+
+const FLAGS: Record<Country, ReactElement> = {
+  ru: (
+    <>
+      <rect width="32" height="32" fill="#fff" />
+      <rect y="10.67" width="32" height="10.67" fill="#0039a6" />
+      <rect y="21.33" width="32" height="10.67" fill="#d52b1e" />
+    </>
+  ),
+  kg: (
+    <>
+      <rect width="32" height="32" fill="#e8112d" />
+      {sunRays(16, 16, 6.2, 10.5, 40, "#ffef00", 1)}
+      <circle cx="16" cy="16" r="6.4" fill="#ffef00" />
+      <circle cx="16" cy="16" r="4.6" fill="#e8112d" />
+      <path d="M12.2 14.2c2.5.7 5.1.7 7.6 0M12.2 17.8c2.5-.7 5.1-.7 7.6 0M14 12.4c-.8 2.4-.8 4.8 0 7.2M18 12.4c.8 2.4.8 4.8 0 7.2" stroke="#ffef00" strokeWidth=".9" fill="none" />
+    </>
+  ),
+  kz: (
+    <>
+      <rect width="32" height="32" fill="#00afca" />
+      {sunRays(16, 13, 5, 8.5, 32, "#fec50c", 1)}
+      <circle cx="16" cy="13" r="4.6" fill="#fec50c" />
+      <path d="M8 22c3-1.6 5.5-1.2 8 .4 2.5-1.6 5-2 8-.4-2.6.4-4.8 1.4-8 3-3.2-1.6-5.4-2.6-8-3z" fill="#fec50c" />
+    </>
+  ),
+  uz: (
+    <>
+      <rect width="32" height="32" fill="#fff" />
+      <rect width="32" height="10.4" fill="#0099b5" />
+      <rect y="21.6" width="32" height="10.4" fill="#1eb53a" />
+      <rect y="10.1" width="32" height=".8" fill="#ce1126" />
+      <rect y="21.1" width="32" height=".8" fill="#ce1126" />
+      <circle cx="8.6" cy="5.4" r="3.2" fill="#fff" />
+      <circle cx="9.8" cy="5.4" r="2.8" fill="#0099b5" />
+      <g fill="#fff">
+        <circle cx="14" cy="3" r=".7" /><circle cx="16.6" cy="3" r=".7" /><circle cx="19.2" cy="3" r=".7" />
+        <circle cx="15.3" cy="5.4" r=".7" /><circle cx="17.9" cy="5.4" r=".7" /><circle cx="20.5" cy="5.4" r=".7" />
+        <circle cx="16.6" cy="7.8" r=".7" /><circle cx="19.2" cy="7.8" r=".7" />
+      </g>
+    </>
+  ),
+  gb: (
+    <g transform="translate(-14 0) scale(1.0667)">
+      <rect width="60" height="30" fill="#012169" />
+      <path d="M0 0 60 30M60 0 0 30" stroke="#fff" strokeWidth="6" />
+      <path d="M0 0 60 30M60 0 0 30" stroke="#c8102e" strokeWidth="2" />
+      <path d="M30 0v30M0 15h60" stroke="#fff" strokeWidth="10" />
+      <path d="M30 0v30M0 15h60" stroke="#c8102e" strokeWidth="6" />
+    </g>
+  ),
+};

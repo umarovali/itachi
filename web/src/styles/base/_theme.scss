@@ -24,26 +24,26 @@
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #0c0920;
-  --bg-panel: #151030;
-  --bg-panel-2: #1d1642;
-  --ink: #efeaff;
-  --muted: #a79fc7;
+  --bg: #0a0614;
+  --bg-panel: rgba(30, 18, 66, .55);
+  --bg-panel-2: rgba(58, 36, 120, .38);
+  --ink: #f3eeff;
+  --muted: #a99dcf;
   --accent: #7c4dff;
-  --accent-hover: #8f67ff;
-  --accent-text: #b79dff;
+  --accent-hover: #946bff;
+  --accent-text: #c3a8ff;
   --on-accent: #ffffff;
-  --grad: linear-gradient(135deg, #9166ff 0%, #5b2fd9 100%);
-  --hero-bg: linear-gradient(100deg, #17103a 0%, #2a1a6e 48%, #5b2fd9 85%, #3b1aa8 100%);
+  --grad: linear-gradient(135deg, #a47bff 0%, #6a35f0 100%);
+  --hero-bg: radial-gradient(120% 140% at 85% 0%, #3a1d8f 0%, rgba(58, 29, 143, 0) 55%), linear-gradient(160deg, #1b1040 0%, #120a2c 55%, #0d0820 100%);
   --crimson: var(--accent);
-  --ember: #f59e0b;
-  --price: #efeaff;
-  --line: #2d2557;
+  --ember: #fbbf24;
+  --price: #f3eeff;
+  --line: rgba(167, 139, 250, .22);
   --ok: #4ade80;
   --bad: #f87171;
-  --glow: rgba(124, 77, 255, .38);
-  --shadow-card: 0 8px 24px rgba(0, 0, 0, .35);
-  --shadow-card-hover: 0 14px 34px rgba(124, 77, 255, .35);
+  --glow: rgba(139, 92, 246, .45);
+  --shadow-card: 0 10px 30px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .05);
+  --shadow-card-hover: 0 14px 36px rgba(124, 77, 255, .38);
 }
 
 // Телефоны (светлая тема): тёмный край баннера сдвинут вправо, чтобы текст не терялся

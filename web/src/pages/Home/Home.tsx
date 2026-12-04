@@ -30,6 +30,15 @@ export default function Home() {
             </div>
           </div>
         </div>
+        <div className="promo hero__promo">
+          <div>
+            <h3><Lines text={t("promo.title")} /></h3>
+            <a className="promo__btn" href={CHANNEL} target="_blank" rel="noreferrer">
+              <IconGift size={16} /> {t("promo.btn")} <IconArrow size={16} />
+            </a>
+          </div>
+          <IconGift size={64} />
+        </div>
         <GemCluster />
         <WinterHero />
       </section>
@@ -54,15 +63,6 @@ export default function Home() {
           <div><span className="features__icon"><IconShield size={24} /></span><b><Lines text={t("feat.2")} /></b></div>
           <div><span className="features__icon"><IconHeadset size={24} /></span><b><Lines text={t("feat.3")} /></b></div>
           <div><span className="features__icon"><IconGift size={24} /></span><b><Lines text={t("feat.4")} /></b></div>
-        </div>
-        <div className="promo">
-          <div>
-            <h3><Lines text={t("promo.title")} /></h3>
-            <a className="promo__btn" href={CHANNEL} target="_blank" rel="noreferrer">
-              <IconGift size={16} /> {t("promo.btn")} <IconArrow size={16} />
-            </a>
-          </div>
-          <IconGift size={92} />
         </div>
       </section>
 

@@ -23,6 +23,7 @@ import {
 } from "./orders.ts";
 import { deletePromo, getPromo, listPromos, savePromo, setPromoActive } from "./promos.ts";
 import { getRates } from "./rates.ts";
+import { deleteReview, listReviews, setReviewHidden } from "./reviews.ts";
 
 declare module "express-serve-static-core" {
   interface Request {
@@ -152,6 +153,20 @@ export function adminRouter(): Router {
   r.post("/promos/:code/delete", (req, res) => {
     if (!deletePromo(req.params.code)) throw new UserError("Промокод не найден", 404);
     log.info(`promo ${req.params.code} deleted by admin ${req.admin!.tg_id} (web)`);
+    res.json({ ok: true });
+  });
+
+  r.get("/reviews", (_req, res) => res.json(listReviews()));
+
+  r.post("/reviews/:id/hidden", (req, res) => {
+    const review = setReviewHidden(Number(req.params.id), Boolean(req.body?.hidden));
+    log.info(`review #${review.id} ${review.hidden ? "hidden" : "shown"} by admin ${req.admin!.tg_id} (web)`);
+    res.json(review);
+  });
+
+  r.post("/reviews/:id/delete", (req, res) => {
+    deleteReview(Number(req.params.id));
+    log.info(`review #${req.params.id} deleted by admin ${req.admin!.tg_id} (web)`);
     res.json({ ok: true });
   });
 

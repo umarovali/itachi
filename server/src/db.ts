@@ -73,6 +73,20 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS orders_status ON orders(status);
   CREATE INDEX IF NOT EXISTS orders_amount ON orders(amount, status);
 
+  -- Отзывы покупателей: один отзыв на один выполненный заказ, хранятся навсегда (скрыть/удалить может только админ)
+  CREATE TABLE IF NOT EXISTS reviews (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    order_id     TEXT NOT NULL UNIQUE REFERENCES orders(id),
+    game         TEXT NOT NULL,
+    product_name TEXT NOT NULL,
+    name         TEXT NOT NULL,
+    rating       INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
+    text         TEXT NOT NULL,
+    hidden       INTEGER NOT NULL DEFAULT 0,
+    created_at   TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS reviews_visible ON reviews(hidden, created_at);
+
   CREATE TABLE IF NOT EXISTS webhook_events (
     key         TEXT PRIMARY KEY,
     received_at TEXT NOT NULL

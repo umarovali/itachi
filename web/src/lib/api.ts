@@ -1,4 +1,5 @@
 import { tr } from "./i18n";
+import { localizeServerMessage } from "./server-messages";
 import type { CurrencyCode, Rates } from "./currency";
 
 export interface Product {
@@ -54,6 +55,36 @@ export interface Order {
   hasReceipt: boolean;
 }
 
+export interface Review {
+  id: number;
+  game: string;
+  productName: string;
+  name: string;
+  rating: number;
+  text: string;
+  createdAt: string;
+}
+
+export interface ReviewsData {
+  average: number;
+  count: number;
+  distribution: Record<string, number>;
+  reviews: Review[];
+}
+
+export interface ReviewOrder {
+  orderId: string;
+  game: string;
+  productName: string;
+  nickname: string | null;
+  createdAt: string;
+}
+
+export interface ReviewAccess {
+  ok: true;
+  orders: ReviewOrder[];
+}
+
 async function request<T>(path: string, init?: { method?: string; body?: unknown }): Promise<T> {
   let res: Response;
   try {
@@ -66,6 +97,7 @@ async function request<T>(path: string, init?: { method?: string; body?: unknown
     throw new Error(tr("net.error"));
   }
   const data = (await res.json().catch(() => null)) as (T & { error?: string }) | null;
+  if (data && typeof data.error === "string") data.error = localizeServerMessage(data.error);
   if (!res.ok) throw new Error(data?.error ?? tr("srv.error", { n: res.status }));
   return data as T;
 }
@@ -91,8 +123,12 @@ export const api = {
       throw new Error(tr("net.upload"));
     }
     const data = (await res.json().catch(() => null)) as (Order & { error?: string }) | null;
-    if (!res.ok) throw new Error(data?.error ?? tr("upload.fail", { n: res.status }));
+    if (!res.ok) throw new Error(data?.error ? localizeServerMessage(data.error) : tr("upload.fail", { n: res.status }));
     return data as Order;
   },
+  reviews: () => request<ReviewsData>("/reviews"),
+  checkReview: (telegram: string, uid: string) => request<ReviewAccess>("/reviews/check", { method: "POST", body: { telegram, uid } }),
+  createReview: (input: { orderId: string; telegram: string; uid: string; name: string; rating: number; text: string }) =>
+    request<Review>("/reviews", { method: "POST", body: input }),
   cancelOrder: (id: string) => request<Order>(`/orders/${encodeURIComponent(id)}/cancel`, { method: "POST", body: {} }),
 };

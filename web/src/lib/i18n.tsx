@@ -1,19 +1,21 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { en } from "../i18n/en";
+import { kk } from "../i18n/kk";
 import { ky } from "../i18n/ky";
 import { ru } from "../i18n/ru";
 import { uz } from "../i18n/uz";
 
-export type Lang = "ru" | "ky" | "uz" | "en";
+export type Lang = "ru" | "ky" | "kk" | "uz" | "en";
 
 export const LANGS: Array<{ code: Lang; short: string; native: string; locale: string }> = [
   { code: "ru", short: "RU", native: "Русский", locale: "ru-RU" },
   { code: "ky", short: "KY", native: "Кыргызча", locale: "ky-KG" },
+  { code: "kk", short: "KK", native: "Қазақша", locale: "kk-KZ" },
   { code: "uz", short: "UZ", native: "O'zbekcha", locale: "uz-UZ" },
   { code: "en", short: "EN", native: "English", locale: "en-GB" },
 ];
 
-const DICTS: Record<Lang, Record<string, string>> = { ru, ky, uz, en };
+const DICTS: Record<Lang, Record<string, string>> = { ru, ky, kk, uz, en };
 const KEY = "faapay.lang";
 
 function detect(): Lang {
@@ -25,7 +27,7 @@ function detect(): Lang {
   const prefs = typeof navigator !== "undefined" ? navigator.languages ?? [navigator.language] : [];
   for (const p of prefs) {
     const c = p.slice(0, 2).toLowerCase();
-    if (c === "ky" || c === "uz") return c;
+    if (c === "ky" || c === "kk" || c === "uz") return c;
     if (c === "ru") return "ru";
   }
   return "ru";
@@ -36,6 +38,9 @@ let current: Lang = detect();
 function fill(s: string, params?: Record<string, string | number>) {
   return params ? s.replace(/\{(\w+)\}/g, (_, k) => String(params[k] ?? `{${k}}`)) : s;
 }
+
+/** Локаль текущего языка (для чисел, дат и форм множественного числа) */
+export const currentLocale = () => LANGS.find((l) => l.code === current)!.locale;
 
 /** Перевод по ключу (можно вызывать и вне компонентов, например в api.ts) */
 export function tr(key: string, params?: Record<string, string | number>): string {

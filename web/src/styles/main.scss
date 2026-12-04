@@ -4,7 +4,10 @@
 @use "../components/ProductCard";
 @use "../components/Stepper";
 @use "../components/SiteHeader";
-@use "../components/CurrencySwitcher";
+@use "../components/MobileMenu";
+@use "../components/GameSearch";
+@use "../pages/Reviews";
+@use "../components/LocalePicker";
 @use "../components/GameCard";
 @use "../components/GameStore";
 @use "../components/Checkout";
@@ -12,4 +15,5 @@
 @use "../pages/Home/Home";
 @use "./art";
 @use "./winter";
+@use "./dark";
 

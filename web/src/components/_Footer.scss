@@ -7,6 +7,17 @@
   &__channel { display:inline-block; margin-top:14px; padding:10px 16px; border:1px solid v.$line; border-radius:v.$radius; color:v.$ink !important; font-weight:600; &:hover { border-color:v.$accent-text; } }
   &__telegram { display:inline-flex; align-items:center; justify-content:center; gap:8px; margin-top:12px; padding:9px 14px; border:1px solid v.$line; border-radius:v.$radius; color:v.$ink !important; font-weight:600;
     &:hover { border-color:v.$accent-text; } svg { width:17px; height:17px; fill:currentColor; flex:0 0 auto; } span { color:inherit; margin:0; } }
+
+  // кнопки «Поддержка» и «Telegram» (перенесены из шапки)
+  &__buttons { display:flex; justify-content:center; flex-wrap:wrap; gap:10px; margin-bottom:20px; }
+  &__btn {
+    display:inline-flex; align-items:center; gap:8px; height:44px; padding:0 20px;
+    border:1px solid v.$line; border-radius:999px; background:v.$panel; color:v.$ink !important; font-size:14px; font-weight:700;
+    box-shadow:v.$shadow-card; transition:border-color .15s, transform .15s;
+    svg { color:v.$accent-text; }
+    &:hover { border-color:v.$accent-text; transform:translateY(-1px); }
+    &--tg svg { color:#2aa3e6; }
+  }
 }
 
 @media (max-width:360px) {

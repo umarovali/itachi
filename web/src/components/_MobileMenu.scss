@@ -1,0 +1,108 @@
+@use "../styles/abstracts/variables" as v;
+
+// ===== Кнопка-бургер (видна до 900px) =====
+.burger {
+  display:none; position:relative; width:44px; height:44px; padding:0; flex:0 0 auto;
+  border:0; border-radius:14px; background:v.$grad; box-shadow:0 8px 20px v.$glow;
+  span {
+    position:absolute; left:12px; right:12px; height:2.4px; border-radius:2px; background:#fff;
+    transition:transform .25s ease, opacity .2s ease, top .25s ease;
+    &:nth-child(1) { top:14px; }
+    &:nth-child(2) { top:20.8px; right:17px; }
+    &:nth-child(3) { top:27.6px; }
+  }
+  &:hover span:nth-child(2) { right:12px; }
+  &--open span {
+    &:nth-child(1) { top:20.8px; transform:rotate(45deg); }
+    &:nth-child(2) { opacity:0; }
+    &:nth-child(3) { top:20.8px; transform:rotate(-45deg); }
+  }
+  @media (max-width:900px) { display:block; }
+  @media (max-width:560px) { width:40px; height:40px; border-radius:12px;
+    span { left:11px; right:11px; &:nth-child(1) { top:13px; } &:nth-child(2) { top:18.8px; right:15px; } &:nth-child(3) { top:24.6px; } }
+    &--open span { &:nth-child(1), &:nth-child(3) { top:18.8px; } } }
+}
+
+// ===== Выезжающая панель =====
+.mmenu {
+  position:fixed; inset:0; z-index:90; pointer-events:none; visibility:hidden; transition:visibility 0s .3s;
+  &--open { pointer-events:auto; visibility:visible; transition:none; }
+
+  &__backdrop {
+    position:absolute; inset:0; background:rgba(14, 8, 36, .45); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px);
+    opacity:0; transition:opacity .3s ease;
+  }
+  &--open &__backdrop { opacity:1; }
+
+  &__panel {
+    position:absolute; top:10px; right:10px; bottom:10px; width:min(380px, calc(100% - 20px));
+    display:flex; flex-direction:column; gap:14px; padding:18px; overflow-y:auto;
+    border-radius:28px; border:1px solid v.$line; color:v.$ink;
+    background:
+      radial-gradient(420px 260px at 100% 0%, rgba(124, 77, 255, .16), transparent 70%),
+      v.$bg;
+    box-shadow:0 30px 80px rgba(20, 10, 60, .35);
+    transform:translateX(calc(100% + 20px)); transition:transform .32s cubic-bezier(.2, .8, .2, 1);
+  }
+  &--open &__panel { transform:none; }
+
+  &__head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  &__brand { display:flex; align-items:center; gap:10px;
+    img { width:40px; height:40px; filter:drop-shadow(0 6px 14px rgba(124, 77, 255, .45)); }
+    span { font-family:v.$font-logo; font-style:italic; font-weight:900; font-size:24px; }
+    b { color:v.$accent; font-weight:inherit; } }
+  &__close { width:42px; height:42px; display:grid; place-items:center; border:1px solid v.$line; border-radius:50%; background:v.$panel; color:v.$ink;
+    &:hover { border-color:v.$accent-text; color:v.$accent-text; } }
+
+  &__nav { display:flex; flex-direction:column; gap:8px; margin-top:6px; }
+  &__link, &__theme {
+    display:flex; align-items:center; gap:12px; width:100%; min-height:56px; padding:8px 16px 8px 8px; text-align:left;
+    border:1px solid v.$line; border-radius:18px; background:v.$panel; color:v.$ink;
+    font-family:v.$font-display; font-size:16px; font-weight:700; box-shadow:v.$shadow-card;
+    transition:border-color .15s, transform .15s;
+    > svg:last-child { margin-left:auto; color:v.$muted; }
+    &:hover { border-color:v.$accent-text; transform:translateX(-2px); }
+    &.is-active { background:v.$grad; color:#fff; border-color:transparent; box-shadow:0 10px 24px v.$glow;
+      .mmenu__icon { background:rgba(255, 255, 255, .2); color:#fff; } > svg:last-child { color:#fff; } }
+  }
+  &__icon { width:40px; height:40px; display:grid; place-items:center; flex:0 0 auto; border-radius:12px; background:v.$panel-2; color:v.$accent-text; }
+
+  &__label { margin:8px 0 -4px; font-family:v.$font-body; font-size:12px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:v.$muted; }
+  &__games { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; }
+  &__game {
+    display:flex; align-items:center; gap:10px; min-width:0; padding:8px; border:1px solid v.$line; border-radius:16px; background:v.$panel;
+    font-size:13.5px; font-weight:700; transition:border-color .15s;
+    img { width:40px; height:40px; border-radius:11px; object-fit:cover; flex:0 0 auto; }
+    span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    &:hover { border-color:v.$accent-text; }
+    &.is-active { border-color:v.$accent; box-shadow:0 0 0 1px v.$accent; }
+  }
+
+  &__theme { cursor:pointer; }
+  &__switch {
+    position:relative; width:46px; height:26px; margin-left:auto; flex:0 0 auto; border-radius:999px; background:v.$line; transition:background .2s;
+    &::after { content:""; position:absolute; top:3px; left:3px; width:20px; height:20px; border-radius:50%; background:#fff; box-shadow:0 2px 6px rgba(0, 0, 0, .25); transition:transform .2s; }
+  }
+  &__theme[aria-checked="true"] &__switch { background:v.$accent; &::after { transform:translateX(20px); } }
+
+  &__foot { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:auto; padding-top:6px; }
+  &__btn {
+    display:flex; align-items:center; justify-content:center; gap:8px; height:50px; border-radius:16px;
+    background:v.$grad; color:#fff; font-weight:700; font-size:14px; box-shadow:0 10px 24px v.$glow;
+    &:hover { filter:brightness(1.08); }
+    &--tg { background:linear-gradient(135deg, #37aee2, #1e88d2); box-shadow:0 10px 24px rgba(30, 136, 210, .35); }
+  }
+
+  @media (max-width:420px) {
+    &__panel { top:0; right:0; bottom:0; width:100%; border-radius:0; padding:16px 14px; }
+    &__games { gap:6px; }
+    &__game { font-size:12.5px; img { width:34px; height:34px; } }
+  }
+}
+
+// тёмная тема: непрозрачная тёмная панель
+:root[data-theme="dark"] .mmenu__panel {
+  background: radial-gradient(420px 260px at 100% 0%, rgba(124, 77, 255, .28), transparent 70%), #110a26;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, .6);
+}
+:root[data-theme="dark"] .mmenu__brand b { color: #9b6dff; }

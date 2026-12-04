@@ -15,6 +15,39 @@ export function loadActiveOrder(game: string): string | null {
   }
 }
 
+const TG_KEY = "faapay.telegram";
+
+export function saveTelegram(telegram: string): void {
+  try {
+    localStorage.setItem(TG_KEY, telegram);
+  } catch {}
+}
+
+const UID_KEY = "faapay.uid";
+
+/** Игровой ID последнего заказа: подставляется в форму отзыва */
+export function savePlayerId(uid: string): void {
+  try {
+    if (uid) localStorage.setItem(UID_KEY, uid);
+  } catch {}
+}
+
+export function loadPlayerId(): string {
+  try {
+    return localStorage.getItem(UID_KEY) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+export function loadTelegram(): string {
+  try {
+    return localStorage.getItem(TG_KEY) ?? "";
+  } catch {
+    return "";
+  }
+}
+
 export function clearActiveOrder(): void {
   try {
     localStorage.removeItem(KEY);

@@ -15,6 +15,18 @@ export interface Promo {
   createdAt: string;
 }
 
+export interface AdminReview {
+  id: number;
+  orderId: string;
+  game: string;
+  productName: string;
+  name: string;
+  rating: number;
+  text: string;
+  hidden: boolean;
+  createdAt: string;
+}
+
 export type RawStatus =
   | "awaiting_payment"
   | "payment_check"
@@ -102,6 +114,9 @@ export const api = {
   savePromo: (p: { code: string; percent: number; maxUses: number | null }) => request<Promo>("/promos", p),
   setPromoActive: (code: string, active: boolean) => request<Promo>(`/promos/${encodeURIComponent(code)}/active`, { active }),
   deletePromo: (code: string) => request<{ ok: true }>(`/promos/${encodeURIComponent(code)}/delete`, {}),
+  reviews: () => request<AdminReview[]>("/reviews"),
+  setReviewHidden: (id: number, hidden: boolean) => request<AdminReview>(`/reviews/${id}/hidden`, { hidden }),
+  deleteReview: (id: number) => request<{ ok: true }>(`/reviews/${id}/delete`, {}),
   setMarkup: (percent: number) => request<{ markupPercent: number }>("/markup", { percent }),
   receiptUrl: (id: string) => `/api/admin/orders/${encodeURIComponent(id)}/receipt`,
 };
