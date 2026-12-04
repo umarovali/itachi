@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
+import type { IncomingHttpHeaders } from "node:http";
 import express, { type NextFunction, type Request, type Response } from "express";
 import { z } from "zod";
 import { getProduct, publicCatalog } from "./catalog.ts";
@@ -30,11 +31,35 @@ setInterval(() => {
 const wrap = (fn: (req: Request, res: Response) => Promise<unknown> | unknown) => (req: Request, res: Response, next: NextFunction) =>
   Promise.resolve(fn(req, res)).catch(next);
 
-function verifySignature(raw: Buffer, header: string | undefined): boolean {
-  if (!config.donix.webhookSecret || !header) return false;
-  const expected = Buffer.from("sha256=" + createHmac("sha256", config.donix.webhookSecret).update(raw).digest("hex"));
-  const got = Buffer.from(header);
-  return expected.length === got.length && timingSafeEqual(expected, got);
+const headerStr = (v: string | string[] | undefined): string | undefined => (Array.isArray(v) ? v[0] : v) || undefined;
+
+function verifySignature(raw: Buffer, headers: IncomingHttpHeaders): boolean {
+  const secret = config.donix.webhookSecret;
+  if (!secret) return false;
+  const sigs = Object.entries(headers)
+    .filter(([k]) => k.includes("signature"))
+    .map(([, v]) => headerStr(v) ?? "");
+  const bare = secret.replace(/^whsec_/, "");
+  const keys = [Buffer.from(secret), Buffer.from(bare), Buffer.from(`whsec_${bare}`), Buffer.from(bare, "base64")];
+  if (/^[0-9a-f]+$/i.test(bare) && bare.length % 2 === 0) keys.push(Buffer.from(bare, "hex"));
+  for (const sig of sigs) {
+    const tokens = sig.match(/[A-Za-z0-9+/_-]{40,}={0,2}/g) ?? [];
+    const ts = sig.match(/\bt=(\d+)/)?.[1] ?? headerStr(headers["webhook-timestamp"]) ?? headerStr(headers["x-donix-timestamp"]) ?? headerStr(headers["x-timestamp"]);
+    const id = headerStr(headers["webhook-id"]);
+    const payloads = [raw];
+    if (ts) payloads.push(Buffer.concat([Buffer.from(`${ts}.`), raw]));
+    if (ts && id) payloads.push(Buffer.concat([Buffer.from(`${id}.${ts}.`), raw]));
+    for (const key of keys)
+      for (const payload of payloads) {
+        const mac = createHmac("sha256", key).update(payload).digest();
+        const expected = [mac.toString("hex"), mac.toString("base64"), mac.toString("base64url")].map((e) => Buffer.from(e));
+        for (const t of tokens) {
+          const got = Buffer.from(t);
+          if (expected.some((e) => e.length === got.length && timingSafeEqual(e, got))) return true;
+        }
+      }
+  }
+  return false;
 }
 
 export function handleDonixWebhook(body: unknown): void {
@@ -63,8 +88,8 @@ export function createApp() {
 
   app.post("/api/webhooks/donix", express.raw({ type: "*/*", limit: "100kb" }), (req, res) => {
     const raw = req.body as Buffer;
-    if (!verifySignature(raw, req.header("x-donix-signature"))) {
-      log.warn("Donix webhook: bad signature — ignored");
+    if (!verifySignature(raw, req.headers)) {
+      log.warn("Donix webhook: bad signature — ignored", { headers: Object.keys(req.headers).join(", ") });
       return res.status(401).json({ error: "bad signature" });
     }
     try {

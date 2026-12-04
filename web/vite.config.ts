@@ -24,7 +24,7 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, ".", "");
   return {
     plugins: [react(), netlifyRedirects(env.API_ORIGIN ?? "", env.NETLIFY === "true")],
-    server: { port: 5173, proxy: { "/api": "http://localhost:3000" } },
+    server: { port: 5173, proxy: { "/api": `http://localhost:${env.PORT || 3000}` } },
     css: { preprocessorOptions: { scss: { api: "modern-compiler" } } },
   };
 });
