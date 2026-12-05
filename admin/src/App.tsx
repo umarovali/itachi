@@ -43,9 +43,9 @@ export default function App() {
     <div className="shell">
       <header className="topbar">
         <div className="topbar__brand">
-          <span className="topbar__logo">写</span>
+          <img className="topbar__logo" src="/logo-icon.png" alt="" width={36} height={36} />
           <span className="topbar__wordmark">
-            ITACHI <b>ADMIN</b>
+            FaaPay<b>ADMIN</b>
           </span>
         </div>
         <nav className="topbar__nav" aria-label="Разделы">

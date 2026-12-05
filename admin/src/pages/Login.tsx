@@ -43,9 +43,9 @@ export default function Login({ onLoggedIn }: { onLoggedIn: () => void }) {
   return (
     <div className="login">
       <div className="login__card">
-        <span className="login__logo">写</span>
+        <img className="login__logo" src="/logo-icon.png" alt="" width={64} height={64} />
         <h1>
-          ITACHI <span>ADMIN</span>
+          FaaPay <span>ADMIN</span>
         </h1>
         <p className="login__lead">Вход через Telegram-бота магазина. Доступ есть только у админов.</p>
 

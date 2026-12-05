@@ -69,7 +69,7 @@ export default function Promos({ onUnauthorized }: { onUnauthorized: () => void 
           <input
             value={form.code}
             onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase().replace(/\s/g, "") })}
-            placeholder="ITACHI10"
+            placeholder="FAAPAY10"
             maxLength={30}
             autoComplete="off"
             spellCheck={false}
