@@ -42,6 +42,8 @@ function useCountdown(until: string | undefined) {
   return { expired: left === 0, text: `${m}:${String(s).padStart(2, "0")}` };
 }
 
+type CatalogSort = "cheap" | "expensive" | "popular";
+
 type Validation = { state: "idle" } | { state: "checking" } | { state: "ok"; nickname: string; key: string } | { state: "error"; message: string };
 
 export default function GameStore({ game }: { game: Game }) {
@@ -56,13 +58,36 @@ export default function GameStore({ game }: { game: Game }) {
       if (!map.has(p.type)) map.set(p.type, []);
       map.get(p.type)!.push(p);
     }
-    return [...map.entries()].map(([type, items]) => [type, trText(game.groupLabels[type] ?? "Товары"), items] as const);
+    // внутри группы — от дешёвого к дорогому (порядок самих групп не меняется)
+    return [...map.entries()].map(([type, items]) => [type, trText(game.groupLabels[type] ?? "Товары"), [...items].sort((x, y) => x.priceKgs - y.priceKgs)] as const);
   }, [gameProducts, game.groupLabels, lang]);
+
+  // сортировка: от дешёвого (по умолчанию), от дорогого, популярные (больше всего покупок — первым)
+  const [sort, setSort] = useState<CatalogSort>("cheap");
+  const [sold, setSold] = useState<Record<string, number>>({});
+  useEffect(() => {
+    let alive = true;
+    api
+      .popular()
+      .then((d) => alive && setSold(d))
+      .catch(() => {}); // нет данных — популярные идут по цене
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   // фильтр каталога: "all" или тип товара
   const [filter, setFilter] = useState("all");
   useEffect(() => setFilter("all"), [game.slug]);
-  const shownGroups = filter === "all" ? groups : groups.filter(([type]) => type === filter);
+  const filteredGroups = filter === "all" ? groups : groups.filter(([type]) => type === filter);
+  const shownGroups = useMemo(() => {
+    if (sort === "cheap") return filteredGroups;
+    if (sort === "expensive") return filteredGroups.map(([type, title, items]) => [type, title, [...items].reverse()] as const);
+    // популярные: один общий список, самый покупаемый — первым; при равенстве дешевле — раньше
+    const all = filteredGroups.flatMap(([, , items]) => items);
+    all.sort((a, b) => (sold[b.sku] ?? 0) - (sold[a.sku] ?? 0) || a.priceKgs - b.priceKgs);
+    return [["popular", t("sort.popularTitle"), all] as const];
+  }, [filteredGroups, sort, sold, t]);
 
   const artOf = useMemo(() => makeProductArt(game.slug, gameProducts), [game.slug, gameProducts, lang]); // lang: подписи на плитках
 
@@ -230,6 +255,16 @@ export default function GameStore({ game }: { game: Game }) {
             <span className="eyebrow">{t("nav.catalog")}</span>
             <h2>{t("catalog.pick")}</h2>
           </div>
+          {groups.length > 0 && (
+            <label className="catalog-sort">
+              <span className="catalog-sort__label">{t("sort.label")}</span>
+              <select value={sort} onChange={(e) => setSort(e.target.value as CatalogSort)}>
+                <option value="cheap">{t("sort.cheap")}</option>
+                <option value="expensive">{t("sort.expensive")}</option>
+                <option value="popular">{t("sort.popular")}</option>
+              </select>
+            </label>
+          )}
         </div>
         {catalogError && <div className="status status--warn">{t("catalog.error")}</div>}
         {!catalog && !catalogError && <div className="status">{t("catalog.loading")}</div>}

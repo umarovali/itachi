@@ -209,5 +209,10 @@ export const ru: Record<string, string> = {
   "rv.uid": "Игровой ID (UID или ник)",
   "rv.uidPh": "Тот же, что в заказе",
   "rv.pick": "О какой покупке отзыв",
-  "srv.rvAllDone": "Ты уже оставил отзыв на все свои покупки."
+  "srv.rvAllDone": "Ты уже оставил отзыв на все свои покупки.",
+  "sort.label": "Сортировка",
+  "sort.cheap": "Сначала дешёвые",
+  "sort.expensive": "Сначала дорогие",
+  "sort.popular": "Сначала популярные",
+  "sort.popularTitle": "Популярные"
 };

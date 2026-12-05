@@ -225,5 +225,10 @@ export const en: Record<string, string> = {
   "rv.uid": "In-game ID (UID or nickname)",
   "rv.uidPh": "Same as in the order",
   "rv.pick": "Which purchase",
-  "srv.rvAllDone": "You've already reviewed all your purchases."
+  "srv.rvAllDone": "You've already reviewed all your purchases.",
+  "sort.label": "Sort",
+  "sort.cheap": "Cheapest first",
+  "sort.expensive": "Most expensive first",
+  "sort.popular": "Most popular first",
+  "sort.popularTitle": "Popular"
 };

@@ -104,6 +104,8 @@ async function request<T>(path: string, init?: { method?: string; body?: unknown
 
 export const api = {
   catalog: () => request<Catalog>("/catalog"),
+  /** сколько раз купили каждый товар: { sku: число } */
+  popular: () => request<Record<string, number>>("/popular"),
   validatePlayer: (game: string, sku: string, fields: Record<string, string>) =>
     request<ValidateResult>("/validate", { method: "POST", body: { game, sku, fields } }),
   checkPromo: (code: string) => request<PromoResult>("/promo/check", { method: "POST", body: { code } }),

@@ -225,5 +225,10 @@ export const uz: Record<string, string> = {
   "rv.uid": "O'yin ID (UID yoki nik)",
   "rv.uidPh": "Buyurtmadagi kabi",
   "rv.pick": "Qaysi xarid haqida",
-  "srv.rvAllDone": "Barcha xaridlaringizga sharh qoldirgansiz."
+  "srv.rvAllDone": "Barcha xaridlaringizga sharh qoldirgansiz.",
+  "sort.label": "Saralash",
+  "sort.cheap": "Avval arzonlari",
+  "sort.expensive": "Avval qimmatlari",
+  "sort.popular": "Avval ommaboplari",
+  "sort.popularTitle": "Ommabop"
 };

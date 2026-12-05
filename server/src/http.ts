@@ -129,6 +129,16 @@ export function createApp() {
 
   app.get("/api/catalog", (_req, res) => res.json(publicCatalog()));
 
+  // Популярность товаров: сколько раз каждый товар купили (выполненные заказы). Кэш на минуту.
+  let popular: { at: number; data: Record<string, number> } | null = null;
+  app.get("/api/popular", (_req, res) => {
+    if (!popular || Date.now() - popular.at > 60_000) {
+      const rows = db.prepare("SELECT sku, COUNT(*) AS n FROM orders WHERE status = 'completed' GROUP BY sku").all() as { sku: string; n: number }[];
+      popular = { at: Date.now(), data: Object.fromEntries(rows.map((r) => [r.sku, Number(r.n)])) };
+    }
+    res.json(popular.data);
+  });
+
   const validateBody = z.object({ game: z.string(), sku: z.string(), fields: z.record(z.string(), z.string().max(64)) });
   app.post(
     "/api/validate",

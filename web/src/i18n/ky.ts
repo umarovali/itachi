@@ -225,5 +225,10 @@ export const ky: Record<string, string> = {
   "rv.uid": "Оюндагы ID (UID же ник)",
   "rv.uidPh": "Заказдагыдай",
   "rv.pick": "Кайсы сатып алуу жөнүндө",
-  "srv.rvAllDone": "Бардык сатып алууларыңызга пикир калтырдыңыз."
+  "srv.rvAllDone": "Бардык сатып алууларыңызга пикир калтырдыңыз.",
+  "sort.label": "Иреттөө",
+  "sort.cheap": "Адегенде арзандары",
+  "sort.expensive": "Адегенде кымбаттары",
+  "sort.popular": "Адегенде популярдуулары",
+  "sort.popularTitle": "Популярдуу"
 };

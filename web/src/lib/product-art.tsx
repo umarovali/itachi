@@ -20,7 +20,7 @@ const PACK_PHOTOS: Record<string, string[]> = {
   roblox: ["rb-50", "rb-100", "rb-400", "rb-800", "rb-1700"],
 };
 // Free Fire: ваучеры — фото во всю плитку
-const FF_VOUCHER_PHOTOS: Partial<Record<TicketKind, string>> = { week: "/products/ff-weekly.jpg", month: "/products/ff-monthly.jpg" };
+const FF_VOUCHER_PHOTOS: Partial<Record<TicketKind, string>> = { lite: "/products/ff-lite.jpg", week: "/products/ff-weekly.jpg", month: "/products/ff-monthly.jpg" };
 
 /** вырезанный предмет на фоне игры (фон — в стилях по классу игры) */
 const cutout = (game: string, name: string) => (
