@@ -42,6 +42,13 @@ const PRODUCTS: DonixProduct[] = [
   { sku: "standoff-500", name: "500 Gold", usd: 5.2 },
   { sku: "standoff-1000", name: "1000 Gold", usd: 10.1 },
   { sku: "standoff-3000", name: "3000 Gold", usd: 29 },
+
+  { sku: "lords-395-diamonds", name: "395 Diamonds", usd: 7.23, game: "Lords Mobile" },
+  { sku: "lords-weekly-diamond-pass", name: "Weekly Diamond Pass", usd: 2.46, game: "Lords Mobile" },
+  { sku: "steam-5-usd", name: "Steam 5$", usd: 5.41, game: "Steam" },
+  { sku: "steam-10-usd", name: "Steam 10$", usd: 10.81, game: "Steam" },
+  { sku: "telegram-premium-3m", name: "Telegram Premium 3 мес.", usd: 13.52, game: "Telegram" },
+  { sku: "telegram-stars-base", name: "Telegram Stars", usd: 0.017156, game: "Telegram", unit: { min: 50, max: 10000 } },
 ];
 
 let balanceUsd = 50;
@@ -64,32 +71,37 @@ export const mockDonix: DonixClient = {
   },
   async validate(_sku, uid) {
     await new Promise((r) => setTimeout(r, 400));
-    if (!/^[A-Za-z0-9_#.-]{4,}$/.test(uid.trim())) return { ok: false, error: "invalid_uid" };
+    uid = uid.trim().replace(/^@/, "");
+    if (!/^[A-Za-z0-9_#.()-]{4,}$/.test(uid.trim())) return { ok: false, error: "invalid_uid" };
     return { ok: true, nickname: /^\d+$/.test(uid) ? `Player_${uid.slice(-4)}` : uid };
   },
   async createOrder(input) {
     const product = PRODUCTS.find((p) => p.sku === input.sku);
     if (!product) throw new DonixError("product_not_found", 404);
-    if (balanceUsd < product.usd) throw new DonixError("insufficient_balance", 402);
-    balanceUsd -= product.usd;
+    const cost = Math.round(product.usd * (input.quantity ?? 1) * 100) / 100;
+    if (balanceUsd < cost) throw new DonixError("insufficient_balance", 402);
+    balanceUsd -= cost;
     const orderId = crypto.randomUUID();
-    const order = { orderId, status: "processing" as const, priceUsd: product.usd, externalId: input.externalId };
+    const order = { orderId, status: "processing" as const, priceUsd: cost, externalId: input.externalId };
     orders.set(orderId, order);
     setTimeout(() => {
       const failed = input.uid.trim().endsWith("0");
       const status = failed ? "failed" : "completed";
-      if (failed) balanceUsd += product.usd;
+      if (failed) balanceUsd += cost;
       orders.set(orderId, { ...order, status });
       onWebhook?.({
         event: `order.${status}`,
         order_id: orderId,
         external_id: input.externalId,
         status,
-        price: String(product.usd),
+        price: String(cost),
         currency: "USD",
       });
     }, 5000);
-    return { orderId, status: "processing", priceUsd: product.usd };
+    return { orderId, status: "processing", priceUsd: cost };
+  },
+  async telegramStarsUsd(stars) {
+    return Math.round(stars * 0.017156 * 100) / 100;
   },
   async getOrder(orderId) {
     const o = orders.get(orderId);

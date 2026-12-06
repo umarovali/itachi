@@ -7,7 +7,7 @@ import { getProduct, publicCatalog } from "./catalog.ts";
 import { config } from "./config.ts";
 import { db, nowIso } from "./db.ts";
 import { donix, toStatus } from "./donix.ts";
-import { gameBySlug } from "./games.ts";
+import { donixPlayerId, gameBySlug } from "./games.ts";
 import { log } from "./log.ts";
 import { adminRouter } from "./admin-http.ts";
 import { checkReviewAccess, createReview, publicReviews } from "./reviews.ts";
@@ -150,7 +150,7 @@ export function createApp() {
       const uid = String(body.fields.uid ?? "").trim();
       if (!game || !product || product.game !== game.slug) throw new UserError("Товар не найден");
       if (!uid) throw new UserError("Заполни данные игрока");
-      const r = await donix.validate(product.sku, uid, body.fields.server?.trim());
+      const r = await donix.validate(product.sku, donixPlayerId(game.slug, body.fields));
       res.json(r.ok ? { ok: true, nickname: r.nickname ?? null } : { ok: false, error: "Игровой ID не прошёл проверку. Проверь, правильно ли он введён." });
     }),
   );
@@ -168,6 +168,7 @@ export function createApp() {
     telegram: z.string().max(40).optional(),
     displayCurrency: z.string().max(5),
     promoCode: z.string().max(40).optional(),
+    quantity: z.number().int().positive().max(1_000_000).optional(),
   });
   app.post(
     "/api/orders",

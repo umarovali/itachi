@@ -2,11 +2,11 @@ import { randomInt } from "node:crypto";
 import { EventEmitter } from "node:events";
 import { mkdirSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { getProduct, priceKgs } from "./catalog.ts";
+import { currentPriceKgs, getProduct, isUnitProduct, quantityPriceKgs, unitPricing } from "./catalog.ts";
 import { config } from "./config.ts";
 import { db, nowIso, tx } from "./db.ts";
-import { donix, DonixError, type DonixOrderStatus } from "./donix.ts";
-import { gameBySlug } from "./games.ts";
+import { donix, DonixError, isTelegramSku, telegramUsername, type DonixOrderStatus } from "./donix.ts";
+import { donixPlayerId, gameBySlug } from "./games.ts";
 import { log } from "./log.ts";
 import { CURRENCY_CODES, type CurrencyCode } from "./rates.ts";
 
@@ -41,6 +41,7 @@ export interface Order {
   sender_name: string | null;
   pay_method: string | null;
   receipt_path: string | null;
+  quantity: number | null;
   donix_order_id: string | null;
   error: string | null;
   tg_messages: { chatId: number; messageId: number }[];
@@ -103,6 +104,7 @@ export interface CreateOrderInput {
   telegram?: string;
   displayCurrency: string;
   promoCode?: string;
+  quantity?: number;
 }
 
 export function checkPromo(code: string): { percent: number } | null {
@@ -121,7 +123,8 @@ export async function createOrder(input: CreateOrderInput): Promise<Order> {
 
   const fields: Record<string, string> = {};
   for (const key of game.fields) {
-    const v = String(input.fields[key] ?? "").trim();
+    let v = String(input.fields[key] ?? "").trim();
+    if (key === "uid" && isTelegramSku(product.sku)) v = telegramUsername(v);
     if (!v || v.length > 64) throw new UserError("Заполни данные игрока");
     fields[key] = v;
   }
@@ -129,14 +132,23 @@ export async function createOrder(input: CreateOrderInput): Promise<Order> {
   const telegram = (input.telegram ?? "").trim().slice(0, 40);
   const displayCurrency = (CURRENCY_CODES as readonly string[]).includes(input.displayCurrency) ? (input.displayCurrency as CurrencyCode) : "KGS";
 
-  const check = await donix.validate(product.sku, fields.uid, fields.server);
+  let quantity: number | null = null;
+  if (isUnitProduct(product)) {
+    quantity = Math.floor(Number(input.quantity));
+    if (!Number.isFinite(quantity) || quantity < product.unit_min! || quantity > product.unit_max!)
+      throw new UserError(`Количество: от ${product.unit_min} до ${product.unit_max}`);
+  }
+
+  const check = await donix.validate(product.sku, donixPlayerId(game.slug, fields));
   if (!check.ok) throw new UserError("Игровой ID не прошёл проверку. Проверь, правильно ли он введён.");
 
   const promoCode = input.promoCode?.trim().toUpperCase() || null;
   const promo = promoCode ? checkPromo(promoCode) : null;
   if (promoCode && !promo) throw new UserError("Промокод не найден или уже использован");
 
-  const base = priceKgs(product);
+  const base = quantity !== null ? quantityPriceKgs(unitPricing(product).unit, quantity) : currentPriceKgs(product);
+  const productName = quantity !== null ? `${quantity} ${product.name}` : product.name;
+  const costUsd = quantity !== null ? Math.round(product.usd * quantity * 100) / 100 : product.usd;
   const discountPercent = promo?.percent ?? 0;
   const discounted = Math.max(1, Math.round(base * (1 - discountPercent / 100)));
   const now = new Date();
@@ -149,10 +161,10 @@ export async function createOrder(input: CreateOrderInput): Promise<Order> {
 
     db.prepare(`
       INSERT INTO orders (id, status, game, sku, product_name, fields, nickname, telegram, display_currency,
-        base_price, discount_percent, promo_code, amount, cost_usd, created_at, expires_at)
-      VALUES (?, 'awaiting_payment', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
-      id, game.slug, product.sku, product.name, JSON.stringify(fields), check.nickname ?? null, telegram, displayCurrency,
-      base, discountPercent, promo ? promoCode : null, amount, product.usd, now.toISOString(),
+        base_price, discount_percent, promo_code, amount, cost_usd, quantity, created_at, expires_at)
+      VALUES (?, 'awaiting_payment', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
+      id, game.slug, product.sku, productName, JSON.stringify(fields), check.nickname ?? null, telegram, displayCurrency,
+      base, discountPercent, promo ? promoCode : null, amount, costUsd, quantity, now.toISOString(),
       new Date(now.getTime() + config.orderTtlMinutes * 60_000).toISOString(),
     );
     return getOrder(id)!;
@@ -250,7 +262,12 @@ export async function sendToDonix(id: string): Promise<Order> {
   if (!order) return getOrder(id)!;
   emit({ kind: "changed", order });
   try {
-    const res = await donix.createOrder({ externalId: order.id, sku: order.sku, uid: order.fields.uid, server: order.fields.server });
+    const res = await donix.createOrder({
+      externalId: order.id,
+      sku: order.sku,
+      uid: donixPlayerId(order.game, order.fields),
+      quantity: order.quantity ?? undefined,
+    });
     const next = transition(id, ["sending"], "processing", { donix_order_id: res.orderId, cost_usd: res.priceUsd ?? order.cost_usd })!;
     log.info(`order ${id} sent to Donix (${res.orderId})`);
     emit({ kind: "changed", order: next });

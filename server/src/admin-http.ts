@@ -3,7 +3,7 @@ import express, { type NextFunction, type Request, type Response, type Router } 
 import type { Admin } from "./admins.ts";
 import { destroySession, pollLogin, SESSION_COOKIE, SESSION_DAYS, sessionAdmin, startLogin } from "./auth.ts";
 import { getBotUsername } from "./bot.ts";
-import { getMarkupPercent, setMarkupPercent } from "./catalog.ts";
+import { adminProducts, getMarkupPercent, setMarkupPercent, setPriceOverride, setSale } from "./catalog.ts";
 import { config } from "./config.ts";
 import { db } from "./db.ts";
 import { donix } from "./donix.ts";
@@ -133,6 +133,20 @@ export function adminRouter(): Router {
     setMarkupPercent(percent);
     log.info(`markup → ${percent}% by admin ${req.admin!.tg_id} (web)`);
     res.json({ markupPercent: percent });
+  });
+
+  r.get("/products", (_req, res) => res.json({ markupPercent: getMarkupPercent(), kgsPerUsd: getRates().KGS, products: adminProducts() }));
+
+  r.post("/products/:sku/price", (req, res) => {
+    const p = setPriceOverride(req.params.sku, req.body?.priceKgs);
+    log.info(`price ${p.sku} → ${p.priceOverrideKgs ?? "auto"} by admin ${req.admin!.tg_id} (web)`);
+    res.json(p);
+  });
+
+  r.post("/products/:sku/sale", (req, res) => {
+    const p = setSale(req.params.sku, req.body?.salePriceKgs, req.body?.saleUntil);
+    log.info(`sale ${p.sku} → ${p.salePriceKgs ?? "off"}${p.saleUntil ? ` until ${p.saleUntil}` : ""} by admin ${req.admin!.tg_id} (web)`);
+    res.json(p);
   });
 
   r.get("/promos", (_req, res) => res.json(listPromos()));

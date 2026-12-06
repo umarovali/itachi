@@ -11,6 +11,7 @@ export interface DonixProduct {
   name: string;
   usd: number;
   game?: string;
+  unit?: { min: number; max: number };
 }
 
 export interface DonixValidateResult {
@@ -29,17 +30,22 @@ export interface DonixOrderInput {
   externalId: string;
   sku: string;
   uid: string;
-  server?: string;
+  quantity?: number;
 }
 
 export interface DonixClient {
   ping(): Promise<boolean>;
   balance(): Promise<{ amount: number; currency: string }>;
   products(): Promise<DonixProduct[]>;
-  validate(sku: string, uid: string, server?: string): Promise<DonixValidateResult>;
+  validate(sku: string, uid: string): Promise<DonixValidateResult>;
   createOrder(input: DonixOrderInput): Promise<DonixOrder>;
   getOrder(orderId: string): Promise<DonixOrder>;
+  telegramStarsUsd?(stars: number): Promise<number>;
 }
+
+export const isTelegramSku = (sku: string) => sku.toLowerCase().startsWith("telegram-");
+export const telegramUsername = (uid: string) => uid.trim().replace(/^@/, "");
+const premiumMonths = (sku: string) => Number(/(\d+)m$/i.exec(sku)?.[1] ?? 0);
 
 type Json = Record<string, unknown>;
 const asObj = (v: unknown): Json => (v && typeof v === "object" ? (v as Json) : {});
@@ -120,14 +126,19 @@ class HttpDonix implements DonixClient {
         const sku = pickStr(o, "sku", "id");
         const usd = pickNum(o, "price", "partner_price", "cost");
         if (!sku || usd === undefined) return null;
-        return { sku, name: pickStr(o, "name", "title") ?? sku, usd, game: pickStr(o, "game", "game_slug", "category") };
+        const tg = asObj(o.telegram);
+        const min = pickNum(tg, "min");
+        const max = pickNum(tg, "max");
+        const unit = tg.unit && min !== undefined && max !== undefined ? { min, max } : undefined;
+        return { sku, name: pickStr(o, "name", "title") ?? sku, usd, game: pickStr(o, "game", "game_slug", "category"), unit };
       })
       .filter((p): p is DonixProduct => p !== null);
   }
 
-  async validate(sku: string, uid: string, server?: string) {
+  async validate(sku: string, uid: string) {
+    if (isTelegramSku(sku)) return this.telegramCheck(telegramUsername(uid));
     try {
-      const o = asObj(unwrap(await this.call("POST", "/validate", { sku, uid, ...(server ? { server, zone: server } : {}) })));
+      const o = asObj(unwrap(await this.call("POST", "/validate", { sku, uid })));
       const valid = o.valid ?? o.ok ?? o.success ?? true;
       return valid
         ? { ok: true, nickname: pickStr(o, "player_name", "nickname", "username") }
@@ -138,12 +149,39 @@ class HttpDonix implements DonixClient {
     }
   }
 
+  private async telegramCheck(username: string) {
+    try {
+      const o = asObj(unwrap(await this.call("POST", "/telegram/check", { username })));
+      const name = pickStr(o, "name", "player_name") ?? "";
+      if (o.valid === false || /^Telegram: Contact @/i.test(name)) return { ok: false, error: "invalid_uid" };
+      return { ok: true, nickname: name || pickStr(o, "username") };
+    } catch (e) {
+      if (e instanceof DonixError && (e.code === "invalid_telegram_username" || e.httpStatus === 400)) return { ok: false, error: "invalid_uid" };
+      throw e;
+    }
+  }
+
+  async telegramStarsUsd(stars: number) {
+    const o = asObj(unwrap(await this.call("POST", "/telegram/quote", { stars })));
+    const usd = pickNum(o, "price");
+    if (usd === undefined) throw new DonixError("bad_quote", 502);
+    return usd;
+  }
+
   async createOrder(input: DonixOrderInput) {
+    if (isTelegramSku(input.sku)) {
+      const months = premiumMonths(input.sku);
+      const raw = await this.call("POST", "/telegram-order", {
+        external_id: input.externalId,
+        username: telegramUsername(input.uid),
+        ...(months ? { premium: months } : { stars: input.quantity }),
+      });
+      return parseOrder(raw);
+    }
     const raw = await this.call("POST", "/order", {
       external_id: input.externalId,
       sku: input.sku,
       uid: input.uid,
-      ...(input.server ? { server: input.server, zone: input.server } : {}),
     });
     return parseOrder(raw);
   }

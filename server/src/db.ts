@@ -93,7 +93,14 @@ db.exec(`
   );
 `);
 
-for (const sql of ["ALTER TABLE orders ADD COLUMN receipt_path TEXT"]) {
+for (const sql of [
+  "ALTER TABLE orders ADD COLUMN receipt_path TEXT",
+  "ALTER TABLE products ADD COLUMN sale_price_kgs INTEGER",
+  "ALTER TABLE products ADD COLUMN sale_until TEXT",
+  "ALTER TABLE products ADD COLUMN unit_min INTEGER",
+  "ALTER TABLE products ADD COLUMN unit_max INTEGER",
+  "ALTER TABLE orders ADD COLUMN quantity INTEGER",
+]) {
   try {
     db.exec(sql);
   } catch {}
