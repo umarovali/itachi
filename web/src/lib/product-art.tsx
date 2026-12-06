@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { CurrencyArt, TicketArt, type TicketKind } from "../components/CurrencyArt";
+import { LordsDiamonds, LordsPass } from "../components/LordsArt";
 import { PubgVoucherArt } from "../components/PubgVoucherArt";
 import type { Product } from "./api";
 import { tr } from "./i18n";
@@ -62,6 +63,11 @@ export function makeProductArt(game: string, products: Product[]): (p: Product) 
   return (p) => {
     const label = labelOf(game, p);
     if (label) return { tile: <span className={`tile-art__label tile-art__label--${game}`}>{label}</span> };
+    if (game === "lords-mobile") {
+      if (p.type === "voucher") return { tile: <LordsPass month={ticketKind(p) === "month"} /> };
+      const size = packs.length > 1 ? Math.max(0, packs.findIndex((x) => x.sku === p.sku)) / (packs.length - 1) : 0;
+      return { tile: <LordsDiamonds amount={/\d+/.exec(p.name)?.[0] ?? ""} size={size} /> };
+    }
     const level = levelOf.get(p.sku) ?? 1;
     if (p.type === "voucher") {
       if (game === "free-fire") {
