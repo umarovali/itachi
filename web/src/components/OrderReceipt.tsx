@@ -97,7 +97,7 @@ export default function OrderReceipt({ order: initial, onNew }: Props) {
         <b>{formatMoney(order.amount, PAY_CURRENCY)}</b>
       </div>
       <p className="order-done__note">
-        {t("order.note")} <a href="https://t.me/faapay_support" target="_blank" rel="noreferrer">@faapay_support</a>
+        {t("order.note")} <a href="https://t.me/faapaysupport" target="_blank" rel="noreferrer">@faapaysupport</a>
       </p>
       {order.status === "completed" && (
         <Link className="order-done__review" to={`/reviews?order=${order.id}#write`}>

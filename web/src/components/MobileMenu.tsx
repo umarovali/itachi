@@ -8,7 +8,7 @@ import { applyTheme, getTheme } from "../lib/theme";
 import { IconArrow, IconGrid, IconHeadset, IconHome, IconSend, IconStar } from "./Icons";
 
 const CHANNEL = "https://t.me/+CupXqM_28Bc4Njky";
-const SUPPORT = "https://t.me/faapay_support";
+const SUPPORT = "https://t.me/faapaysupport";
 
 /** Бургер-меню для ноутбуков, планшетов и телефонов: кнопка в шапке + выезжающая панель */
 export default function MobileMenu() {

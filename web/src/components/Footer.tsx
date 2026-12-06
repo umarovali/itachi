@@ -2,7 +2,7 @@ import { useI18n } from "../lib/i18n";
 import { IconHeadset, IconSend } from "./Icons";
 
 const CHANNEL = "https://t.me/+CupXqM_28Bc4Njky";
-const SUPPORT = "https://t.me/faapay_support";
+const SUPPORT = "https://t.me/faapaysupport";
 
 export default function Footer() {
   const { t } = useI18n();
@@ -21,7 +21,7 @@ export default function Footer() {
       </div>
       <div className="site-footer__support">
         🛟 {t("footer.support")}{" "}
-        <a href={SUPPORT} target="_blank" rel="noreferrer">@faapay_support</a>,{" "}
+        <a href={SUPPORT} target="_blank" rel="noreferrer">@faapaysupport</a>,{" "}
         <a href="https://t.me/FaaPay_Shop" target="_blank" rel="noreferrer">@FaaPay_Shop</a>
       </div>
       <a className="site-footer__channel" href={CHANNEL} target="_blank" rel="noreferrer">
