@@ -165,7 +165,7 @@ export function createApp() {
     game: z.string(),
     sku: z.string(),
     fields: z.record(z.string(), z.string().max(64)),
-    telegram: z.string().max(40),
+    telegram: z.string().max(40).optional(),
     displayCurrency: z.string().max(5),
     promoCode: z.string().max(40).optional(),
   });
@@ -182,8 +182,9 @@ export function createApp() {
   });
 
   app.post("/api/orders/:id/paid", rateLimit("paid", 20, 60_000), (req, res) => {
-    const body = z.object({ senderName: z.string().min(2).max(60), method: z.string().max(20) }).parse(req.body);
-    res.json(publicOrder(markPaid(req.params.id.toUpperCase(), body.senderName, body.method)));
+    // имя отправителя больше не спрашиваем; старые версии сайта ещё могут прислать
+    const body = z.object({ senderName: z.string().max(60).optional(), method: z.string().max(20) }).parse(req.body);
+    res.json(publicOrder(markPaid(req.params.id.toUpperCase(), body.senderName ?? "", body.method)));
   });
 
   app.post("/api/orders/:id/cancel", (req, res) => {
@@ -195,13 +196,13 @@ export function createApp() {
   // Отзывы: читать может любой, оставить — только покупатель с выполненным заказом
   app.get("/api/reviews", (_req, res) => res.json(publicReviews()));
 
-  const reviewAuth = z.object({ telegram: z.string().max(40), uid: z.string().max(60) });
+  const reviewAuth = z.object({ orderIds: z.array(z.string().max(20)).max(50) });
   app.post("/api/reviews/check", rateLimit("review-check", 20, 10 * 60_000), (req, res) => {
     const b = reviewAuth.parse(req.body);
-    res.json(checkReviewAccess(b.telegram, b.uid));
+    res.json(checkReviewAccess(b.orderIds));
   });
 
-  const reviewBody = reviewAuth.extend({ orderId: z.string().max(20).optional(), name: z.string().max(60), rating: z.number().int(), text: z.string().max(2000) });
+  const reviewBody = z.object({ orderId: z.string().max(20), name: z.string().max(60), rating: z.number().int(), text: z.string().max(2000) });
   app.post("/api/reviews", rateLimit("review", 10, 10 * 60_000), (req, res) => {
     const review = createReview(reviewBody.parse(req.body));
     log.info(`review #${review.id} added: ${review.rating}★ ${review.game}`);

@@ -66,7 +66,7 @@ function orderText(o: Order): string {
     o.nickname ? `👤 Ник: <b>${esc(o.nickname)}</b>` : "",
     `💰 Сумма: <b>${som(o.amount)}</b>${o.pay_method ? ` → ${esc(o.pay_method)}` : ""}${o.discount_percent ? ` (промокод ${esc(o.promo_code)} −${o.discount_percent}%)` : ""}`,
     o.sender_name ? `🙍 Отправитель: <b>${esc(o.sender_name)}</b>` : "",
-    `✈️ Покупатель: ${esc(o.telegram)}`,
+    o.telegram ? `✈️ Покупатель: ${esc(o.telegram)}` : "",
     `🕐 Создан ${fmtTime(o.created_at)}${o.paid_at ? ` · оплатил ${fmtTime(o.paid_at)}` : ""}`,
     "",
     STATUS_LINE[o.status],

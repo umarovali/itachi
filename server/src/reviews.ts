@@ -1,7 +1,7 @@
 import { db, nowIso } from "./db.ts";
 import { getOrder, UserError, type Order } from "./orders.ts";
 
-// Отзывы оставляют только покупатели: нужны Telegram и игровой ID (UID или ник), указанные в выполненном заказе.
+// Отзывы оставляют только покупатели: сайт помнит номера заказов, сделанных в этом браузере, и предлагает выполненные.
 // Один заказ — один отзыв. Отзывы хранятся в базе навсегда; скрыть или удалить их может только админ.
 
 export interface Review {
@@ -43,34 +43,33 @@ const toReview = (r: ReviewRow): Review => ({
 /** Для сайта: без номера заказа и служебных полей */
 const publicReview = (r: Review) => ({ id: r.id, game: r.game, productName: r.productName, name: r.name, rating: r.rating, text: r.text, createdAt: r.createdAt });
 
-const sameTelegram = (a: string, b: string) => a.trim().replace(/^@/, "").toLowerCase() === b.trim().replace(/^@/, "").toLowerCase();
+const normId = (id: string) => id.trim().toUpperCase().replace(/^#/, "");
+const hasReview = (orderId: string) => !!db.prepare("SELECT 1 FROM reviews WHERE order_id = ?").get(orderId);
 
-const sameUid = (a: string | undefined, b: string) => (a ?? "").trim().toLowerCase() === b.trim().toLowerCase();
-
-/** Выполненные заказы покупателя (Telegram + игровой ID), к которым ещё нет отзыва; новые сверху */
-function reviewableOrders(telegram: string, uid: string): Order[] {
-  const tg = telegram.trim().replace(/^@/, "");
-  if (tg.length < 2 || !uid.trim()) throw new UserError("Покупка не найдена. Проверь Telegram и игровой ID.");
-  const ids = db
-    .prepare("SELECT id FROM orders WHERE lower(ltrim(trim(telegram), '@')) = ? ORDER BY created_at DESC LIMIT 200")
-    .all(tg.toLowerCase()) as { id: string }[];
-  const mine = ids.map((r) => getOrder(r.id)).filter((o): o is Order => !!o && sameTelegram(o.telegram, telegram) && sameUid(o.fields.uid, uid));
-  if (!mine.length) throw new UserError("Покупка не найдена. Проверь Telegram и игровой ID.");
-  const done = mine.filter((o) => o.status === "completed");
-  if (!done.length) throw new UserError("Отзыв можно оставить после выполнения заказа.");
-  const free = done.filter((o) => !db.prepare("SELECT 1 FROM reviews WHERE order_id = ?").get(o.id));
-  if (!free.length) throw new UserError("Ты уже оставил отзыв на все свои покупки.");
-  return free;
+/**
+ * Заказы, сделанные в браузере покупателя (сайт помнит их номера), к которым можно оставить отзыв:
+ * выполнены и без отзыва. Номер заказа знает только тот, кто его оформил.
+ */
+export function checkReviewAccess(orderIds: string[]) {
+  const ids = [...new Set(orderIds.map(normId).filter(Boolean))].slice(0, 50);
+  const found = ids.map((id) => getOrder(id)).filter((o): o is Order => !!o);
+  const done = found.filter((o) => o.status === "completed");
+  const free = done.filter((o) => !hasReview(o.id)).sort((x, y) => y.created_at.localeCompare(x.created_at));
+  return {
+    ok: true as const,
+    orders: free.map((o) => ({ orderId: o.id, game: o.game, productName: o.product_name, nickname: o.nickname, createdAt: o.created_at })),
+    /** заказы ещё в работе — отзыв появится позже */
+    pending: found.length - done.length,
+    /** к скольким выполненным отзыв уже оставлен */
+    reviewed: done.length - free.length,
+  };
 }
 
-export function checkReviewAccess(telegram: string, uid: string) {
-  const orders = reviewableOrders(telegram, uid).map((o) => ({ orderId: o.id, game: o.game, productName: o.product_name, nickname: o.nickname, createdAt: o.created_at }));
-  return { ok: true as const, orders };
-}
-
-export function createReview(input: { orderId?: string; telegram: string; uid: string; name: string; rating: number; text: string }) {
-  const free = reviewableOrders(input.telegram, input.uid);
-  const order = free.find((o) => o.id === input.orderId) ?? free[0]!;
+export function createReview(input: { orderId: string; name: string; rating: number; text: string }) {
+  const order = getOrder(normId(input.orderId));
+  if (!order) throw new UserError("Заказ не найден");
+  if (order.status !== "completed") throw new UserError("Отзыв можно оставить после выполнения заказа.");
+  if (hasReview(order.id)) throw new UserError("Отзыв к этому заказу уже оставлен.");
   const name = input.name.replace(/\s+/g, " ").trim() || order.nickname?.trim() || "";
   const text = input.text.replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
   if (name.length < 2 || name.length > 32) throw new UserError("Укажи имя: от 2 до 32 символов.");

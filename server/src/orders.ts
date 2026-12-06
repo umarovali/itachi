@@ -99,7 +99,8 @@ export interface CreateOrderInput {
   game: string;
   sku: string;
   fields: Record<string, string>;
-  telegram: string;
+  /** больше не спрашиваем; старые версии сайта ещё могут прислать */
+  telegram?: string;
   displayCurrency: string;
   promoCode?: string;
 }
@@ -124,8 +125,8 @@ export async function createOrder(input: CreateOrderInput): Promise<Order> {
     if (!v || v.length > 64) throw new UserError("Заполни данные игрока");
     fields[key] = v;
   }
-  const telegram = input.telegram.trim();
-  if (!/^@[A-Za-z0-9_]{5,32}$/.test(telegram)) throw new UserError("Укажи Telegram в формате @username");
+  // Telegram покупателя больше не нужен; в базе колонка обязательная — храним пустую строку
+  const telegram = (input.telegram ?? "").trim().slice(0, 40);
   const displayCurrency = (CURRENCY_CODES as readonly string[]).includes(input.displayCurrency) ? (input.displayCurrency as CurrencyCode) : "KGS";
 
   const check = await donix.validate(product.sku, fields.uid, fields.server);
@@ -207,9 +208,9 @@ export function markPaid(id: string, senderName: string, method: string): Order 
   if (order.status === "payment_check") return order;
   if (order.status !== "awaiting_payment") throw new UserError("Этот заказ уже нельзя оплатить. Оформи новый.");
   if (new Date(order.expires_at).getTime() < Date.now()) throw new UserError("Время на оплату истекло. Если ты уже перевёл деньги — напиши в поддержку.");
-  if (!order.receipt_path) throw new UserError("Прикрепи чек оплаты (скриншот или PDF).");
+  // чек больше не обязателен: если старая версия сайта его прислала — он уйдёт в бот, как раньше
   const updated = transition(id, ["awaiting_payment"], "payment_check", {
-    sender_name: senderName.trim().slice(0, 60),
+    sender_name: senderName.trim().slice(0, 60) || null,
     pay_method: method.slice(0, 20),
     paid_at: nowIso(),
   });
