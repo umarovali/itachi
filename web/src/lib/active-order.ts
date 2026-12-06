@@ -1,3 +1,5 @@
+import type { Order } from "./api";
+
 const KEY = "itachi.activeOrder";
 
 export function saveActiveOrder(game: string, id: string): void {
@@ -40,5 +42,27 @@ export function myOrderIds(): string[] {
 export function clearActiveOrder(): void {
   try {
     localStorage.removeItem(KEY);
+  } catch {}
+}
+
+const ORDER_CACHE_KEY = "faapay.orderCache";
+
+export function cachedOrders(): Order[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(ORDER_CACHE_KEY) ?? "{}") as Record<string, Order>;
+    const ids = myOrderIds();
+    return ids.map((id) => v[id]).filter((o): o is Order => !!o && typeof o.id === "string");
+  } catch {
+    return [];
+  }
+}
+
+export function cacheOrders(list: Order[]): void {
+  try {
+    const keep = new Set(myOrderIds());
+    const v = JSON.parse(localStorage.getItem(ORDER_CACHE_KEY) ?? "{}") as Record<string, Order>;
+    for (const o of list) v[o.id] = o;
+    for (const id of Object.keys(v)) if (!keep.has(id)) delete v[id];
+    localStorage.setItem(ORDER_CACHE_KEY, JSON.stringify(v));
   } catch {}
 }

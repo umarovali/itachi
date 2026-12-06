@@ -9,12 +9,17 @@
   &__nav { display:flex; align-items:center; gap:4px; margin-inline:auto; padding:5px; border-radius:16px; background:v.$panel; border:1px solid v.$line; box-shadow:v.$shadow-card; }
   &__link {
     display:inline-flex; align-items:center; gap:8px; padding:9px 16px; border-radius:12px;
-    font-size:14px; font-weight:600; color:v.$ink;
+    font-size:14px; font-weight:600; color:v.$ink; white-space:nowrap;
     &:hover { background:v.$panel-2; }
     &.is-active { background:v.$grad; color:v.$on-accent; box-shadow:0 8px 20px v.$glow; }
   }
 
   &__actions { display:flex; align-items:center; gap:10px; }
+
+  @media (min-width:901px) and (max-width:1200px) {
+    &__link { padding:9px 12px; }
+    &__link:not(.is-active) .site-header__label { display:none; }
+  }
 
   // планшеты и телефоны (до 900px): меню и тема — в бургер-меню
   @media (max-width:900px) {

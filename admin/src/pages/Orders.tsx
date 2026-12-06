@@ -1,14 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { api, ApiError, type AdminOrder, type RawStatus, type Summary } from "../api";
+import { api, ApiError, GAME_TITLES, type AdminOrder, type RawStatus, type Summary } from "../api";
 
-const GAME_TITLES: Record<string, string> = {
-  "free-fire": "Free Fire",
-  pubg: "PUBG Mobile",
-  "mobile-legends": "Mobile Legends",
-  roblox: "Roblox",
-  "genshin-impact": "Genshin Impact",
-  "standoff-2": "Standoff 2",
-};
 const FIELD_LABELS: Record<string, string> = { uid: "ID игрока", server: "Сервер" };
 
 const STATUS: Record<RawStatus, { label: string; tone: "wait" | "warn" | "ok" | "bad" | "muted" }> = {

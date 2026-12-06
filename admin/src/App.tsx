@@ -2,13 +2,14 @@ import { useCallback, useEffect, useState } from "react";
 import { api, ApiError, type Me } from "./api";
 import Login from "./pages/Login";
 import Orders from "./pages/Orders";
+import Products from "./pages/Products";
 import Promos from "./pages/Promos";
 import Reviews from "./pages/Reviews";
 
 export default function App() {
   const [me, setMe] = useState<Me | null>(null);
   const [state, setState] = useState<"loading" | "guest" | "in" | "offline">("loading");
-  const [page, setPage] = useState<"orders" | "promos" | "reviews">("orders");
+  const [page, setPage] = useState<"orders" | "products" | "promos" | "reviews">("orders");
 
   const check = useCallback(() => {
     api
@@ -52,7 +53,9 @@ export default function App() {
           <button type="button" className={`topbar__link ${page === "orders" ? "topbar__link--active" : ""}`} onClick={() => setPage("orders")}>
             Заказы
           </button>
-          <span className="topbar__link topbar__link--soon" title="Скоро">Товары</span>
+          <button type="button" className={`topbar__link ${page === "products" ? "topbar__link--active" : ""}`} onClick={() => setPage("products")}>
+            Товары
+          </button>
           <button type="button" className={`topbar__link ${page === "promos" ? "topbar__link--active" : ""}`} onClick={() => setPage("promos")}>
             Промокоды
           </button>
@@ -71,6 +74,7 @@ export default function App() {
       </header>
       <main className="content">
         {page === "orders" && <Orders onUnauthorized={() => setState("guest")} />}
+        {page === "products" && <Products onUnauthorized={() => setState("guest")} />}
         {page === "promos" && <Promos onUnauthorized={() => setState("guest")} />}
         {page === "reviews" && <Reviews onUnauthorized={() => setState("guest")} />}
       </main>

@@ -8,6 +8,9 @@ export interface Product {
   name: string;
   type: string;
   priceKgs: number;
+  oldPriceKgs?: number;
+  unit?: { min: number; max: number; priceKgs: number; oldPriceKgs?: number };
+  saleUntil?: string | null;
   note?: string;
 }
 
@@ -34,6 +37,7 @@ export interface CreateOrderInput {
   fields: Record<string, string>;
   displayCurrency: CurrencyCode;
   promoCode?: string;
+  quantity?: number;
 }
 
 export type OrderStatus = "awaiting_payment" | "payment_check" | "processing" | "completed" | "problem" | "refunded" | "rejected" | "expired";

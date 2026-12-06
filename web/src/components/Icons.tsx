@@ -5,6 +5,7 @@ const wrap = (children: ReactNode) => (p: { size?: number }) => (
   <svg {...base} width={p.size ?? 22} height={p.size ?? 22}>{children}</svg>
 );
 
+export const IconFire = wrap(<path d="M12 22c4 0 7-2.8 7-7 0-3.2-1.9-5.8-3.6-7.6-.4 2-1.5 3.3-2.9 3.9.4-3.4-.9-6.6-3.5-9.3.1 3.7-2.1 6.2-3.7 8.2C4.2 11.6 5 13.3 5 15c0 4.2 3 7 7 7z" />);
 export const IconBolt = wrap(<path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z" />);
 export const IconShield = wrap(<><path d="M12 3 4 6v6c0 5 3.4 8.4 8 9 4.6-.6 8-4 8-9V6l-8-3z" /><path d="m9 12 2 2 4-4" /></>);
 export const IconHeadset = wrap(<><path d="M4 14v-2a8 8 0 0 1 16 0v2" /><path d="M4 14h3v5H5a1 1 0 0 1-1-1v-4zM20 14h-3v5h2a1 1 0 0 0 1-1v-4z" /><path d="M20 19c0 1.5-2 2.5-5 2.5" /></>);
@@ -13,6 +14,7 @@ export const IconSend = wrap(<><path d="M22 2 11 13" /><path d="M22 2 15 22l-4-9
 export const IconArrow = wrap(<path d="M5 12h14M13 6l6 6-6 6" />);
 export const IconHome = wrap(<path d="M3 11 12 3l9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9z" />);
 export const IconStar = wrap(<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" />);
+export const IconReceipt = wrap(<><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z" /><path d="M9 7h6M9 11h6M9 15h4" /></>);
 export const IconGrid = wrap(<><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></>);
 
 /** Огранённый фиолетовый кристалл (декор) */

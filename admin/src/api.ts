@@ -1,3 +1,15 @@
+export const GAME_TITLES: Record<string, string> = {
+  "free-fire": "Free Fire",
+  pubg: "PUBG Mobile",
+  "mobile-legends": "Mobile Legends",
+  roblox: "Roblox",
+  "genshin-impact": "Genshin Impact",
+  "standoff-2": "Standoff 2",
+  "lords-mobile": "Lords Mobile",
+  steam: "Steam",
+  telegram: "Telegram",
+};
+
 export type Role = "superadmin" | "admin";
 
 export interface Me {
@@ -13,6 +25,28 @@ export interface Promo {
   used: number;
   active: boolean;
   createdAt: string;
+}
+
+export interface AdminProduct {
+  sku: string;
+  game: string;
+  name: string;
+  type: string;
+  usd: number;
+  costKgs: number;
+  autoPriceKgs: number;
+  priceOverrideKgs: number | null;
+  priceKgs: number;
+  salePriceKgs: number | null;
+  saleUntil: string | null;
+  saleActive: boolean;
+  unit: { min: number; max: number; costPerUnitKgs: number } | null;
+}
+
+export interface ProductsData {
+  markupPercent: number;
+  kgsPerUsd: number;
+  products: AdminProduct[];
 }
 
 export interface AdminReview {
@@ -114,6 +148,10 @@ export const api = {
   savePromo: (p: { code: string; percent: number; maxUses: number | null }) => request<Promo>("/promos", p),
   setPromoActive: (code: string, active: boolean) => request<Promo>(`/promos/${encodeURIComponent(code)}/active`, { active }),
   deletePromo: (code: string) => request<{ ok: true }>(`/promos/${encodeURIComponent(code)}/delete`, {}),
+  products: () => request<ProductsData>("/products"),
+  setPrice: (sku: string, priceKgs: number | null) => request<AdminProduct>(`/products/${encodeURIComponent(sku)}/price`, { priceKgs }),
+  setSale: (sku: string, salePriceKgs: number | null, saleUntil: string | null) =>
+    request<AdminProduct>(`/products/${encodeURIComponent(sku)}/sale`, { salePriceKgs, saleUntil }),
   reviews: () => request<AdminReview[]>("/reviews"),
   setReviewHidden: (id: number, hidden: boolean) => request<AdminReview>(`/reviews/${id}/hidden`, { hidden }),
   deleteReview: (id: number) => request<{ ok: true }>(`/reviews/${id}/delete`, {}),

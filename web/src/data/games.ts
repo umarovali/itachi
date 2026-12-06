@@ -84,6 +84,36 @@ export const games: Game[] = [
     groupLabels: { gold: "Gold" },
     fields: [{ key: "uid", label: "ID игрока Standoff 2", placeholder: "Введи ID игрока" }],
   },
+  {
+    slug: "lords-mobile",
+    title: "Lords Mobile",
+    shortTitle: "LORDS MOBILE",
+    description: "Алмазы и пропуска для Lords Mobile — пополнение по ID игрока.",
+    accent: "gold",
+    iconUrl: "/games/lords-mobile.png",
+    groupLabels: { diamond: "Алмазы", voucher: "Пропуска" },
+    fields: [{ key: "uid", label: "ID игрока Lords Mobile", placeholder: "Например: 123456789" }],
+  },
+  {
+    slug: "steam",
+    title: "Steam",
+    shortTitle: "STEAM",
+    description: "Пополнение кошелька Steam в долларах по логину аккаунта.",
+    accent: "aqua",
+    iconUrl: "https://play-lh.googleusercontent.com/E_x2GPSJakCdUYfECBptVyFoVnC4BxIPy3K4OdbwNyEtEJkRAY_J-Lo_Ltiybq6LiJ_aZCIzvqLv5h4Fbk91=w240-h480",
+    groupLabels: { wallet: "Пополнение кошелька" },
+    fields: [{ key: "uid", label: "Логин Steam", placeholder: "Логин для входа, не ник в профиле" }],
+  },
+  {
+    slug: "telegram",
+    title: "Telegram",
+    shortTitle: "TELEGRAM",
+    description: "Telegram Stars от 50 до 5 000 и Telegram Premium на 3, 6 или 12 месяцев — по username.",
+    accent: "aqua",
+    iconUrl: "https://play-lh.googleusercontent.com/PyZ3akMGXPV0tKKirKNwfO--PSQW3FHR6rD_H9mAaukZ8LiHyYFuBLeU8UZ2ok6r5SP79-3prkfybWKh98AZAD0=w240-h480",
+    groupLabels: { stars: "Telegram Stars", premium: "Telegram Premium" },
+    fields: [{ key: "uid", label: "Username в Telegram", placeholder: "@username" }],
+  },
 ];
 
 export const findGame = (slug: string | undefined): Game | undefined => games.find((g) => g.slug === slug);

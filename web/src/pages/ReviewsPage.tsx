@@ -4,83 +4,15 @@ import { useSearchParams } from "react-router-dom";
 import { findGame, games } from "../data/games";
 import { myOrderIds } from "../lib/active-order";
 import { api, type Review, type ReviewAccess, type ReviewsData } from "../lib/api";
-import { formatDate } from "../lib/dates";
 import { useI18n } from "../lib/i18n";
 import { localizeProductName } from "../lib/product-name";
+import ReviewCard, { Stars } from "../components/ReviewCard";
+import Select from "../components/Select";
+import { useGames } from "../lib/store";
 
 const PAGE = 12;
 type Sort = "new" | "old" | "high" | "low";
 const SORTS: Sort[] = ["new", "old", "high", "low"];
-
-/** Пять звёзд: только показ или выбор оценки */
-function Stars({ value, size = 18, onChange }: { value: number; size?: number; onChange?: (n: number) => void }) {
-  const { t } = useI18n();
-  const [hover, setHover] = useState(0);
-  const shown = hover || value;
-  // звезда = пустой контур + закрашенная часть поверх (для средней оценки 4.6 закрашено 60% пятой звезды)
-  const star = (n: number) => {
-    const fill = Math.max(0, Math.min(1, shown - (n - 1)));
-    const path = <path d="m12 2.8 2.8 5.8 6.3.9-4.6 4.5 1.1 6.3L12 17.3l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9z" fill="currentColor" />;
-    return (
-      <span className="star" style={{ width: size, height: size }}>
-        <svg className="star__empty" viewBox="0 0 24 24" width={size} height={size} aria-hidden="true">{path}</svg>
-        <span className="star__fill" style={{ width: `${fill * 100}%` }}>
-          <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true">{path}</svg>
-        </span>
-      </span>
-    );
-  };
-  if (!onChange)
-    return (
-      <span className="stars" role="img" aria-label={t("rv.stars", { n: value })}>
-        {[1, 2, 3, 4, 5].map((n) => <span key={n}>{star(n)}</span>)}
-      </span>
-    );
-  return (
-    <span className="stars stars--input" role="radiogroup" aria-label={t("rv.rating")} onMouseLeave={() => setHover(0)}>
-      {[1, 2, 3, 4, 5].map((n) => (
-        <button key={n} type="button" role="radio" aria-checked={value === n} aria-label={t("rv.stars", { n })} onMouseEnter={() => setHover(n)} onClick={() => onChange(n)}>
-          {star(n)}
-        </button>
-      ))}
-    </span>
-  );
-}
-
-function ReviewCard({ r }: { r: Review }) {
-  const { t, locale } = useI18n();
-  const game = findGame(r.game);
-  return (
-    <article className="rv-card">
-      <header className="rv-card__head">
-        <span className="rv-card__avatar" aria-hidden="true">
-          {r.name.trim().charAt(0).toUpperCase()}
-          {game && <img src={game.iconUrl} alt="" width={20} height={20} loading="lazy" />}
-        </span>
-        <span className="rv-card__who">
-          <b>{r.name}</b>
-          <time dateTime={r.createdAt}>{formatDate(new Date(r.createdAt), locale)}</time>
-        </span>
-        <span className="rv-card__score">
-          <b>{r.rating}</b>/5
-        </span>
-      </header>
-      <Stars value={r.rating} size={16} />
-      <p className="rv-card__text">{r.text}</p>
-      <footer className="rv-card__foot">
-        <span>
-          {game?.title ?? r.game} · {localizeProductName(r.productName)}
-        </span>
-        <span className="rv-card__verified">
-          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M5 12.5l4.5 4.5L19 7.5" />
-          </svg>
-          {t("rv.verified")}
-        </span>
-      </footer>
-    </article>
-  );
-}
 
 /** Форма отзыва: сайт сам находит выполненные заказы из этого браузера, покупатель ставит оценку и пишет текст */
 function ReviewForm({ onDone }: { onDone: (r: Review) => void }) {
@@ -177,16 +109,19 @@ function ReviewForm({ onDone }: { onDone: (r: Review) => void }) {
             </span>
           </div>
           {access!.orders.length > 1 && (
-            <label>
+            <div className="review-form__field">
               <span>{t("rv.pick")}</span>
-              <select className="review-form__select" value={orderId} onChange={(e) => setOrderId(e.target.value)}>
-                {access!.orders.map((o) => (
-                  <option key={o.orderId} value={o.orderId}>
-                    {(findGame(o.game)?.title ?? o.game) + " · " + localizeProductName(o.productName)}
-                  </option>
-                ))}
-              </select>
-            </label>
+              <Select
+                block
+                value={orderId}
+                onChange={setOrderId}
+                ariaLabel={t("rv.pick")}
+                options={access!.orders.map((o) => ({
+                  value: o.orderId,
+                  label: (findGame(o.game)?.title ?? o.game) + " · " + localizeProductName(o.productName),
+                }))}
+              />
+            </div>
           )}
           <div className="review-form__rating">
             <span>{t("rv.rating")}</span>
@@ -268,7 +203,7 @@ export default function ReviewsPage() {
   const [game, setGame] = useState("all");
   const [sort, setSort] = useState<Sort>("new");
   // форма открывается сама, если пришли из чека заказа (/reviews?order=…)
-  const [formOpen, setFormOpen] = useState(() => params.has("order"));
+  const [formOpen, setFormOpen] = useState(() => params.has("order") || params.has("write"));
 
   useEffect(() => {
     api.reviews().then(setData).catch((e: Error) => setError(e.message));
@@ -297,6 +232,8 @@ export default function ReviewsPage() {
   const stats = useMemo(() => summarize(game === "all" ? all : filtered), [all, filtered, game]);
   const fmtAvg = stats.count ? stats.average.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : "—";
   const maxCol = Math.max(1, ...Object.values(stats.distribution));
+  const available = useGames();
+  const chipGames = useMemo(() => games.filter((g) => available.includes(g) || (perGame[g.slug] ?? 0) > 0), [available, perGame]);
 
   return (
     <div className="reviews-page">
@@ -344,7 +281,7 @@ export default function ReviewsPage() {
             {t("rv.allGames")}
             <em>{all.length}</em>
           </button>
-          {games.map((g) => (
+          {chipGames.map((g) => (
             <button key={g.slug} type="button" role="tab" aria-selected={game === g.slug} className={`rv-chip ${game === g.slug ? "is-active" : ""}`} onClick={() => setGame(g.slug)}>
               <img src={g.iconUrl} alt="" width={24} height={24} loading="lazy" />
               {g.title}
@@ -352,16 +289,9 @@ export default function ReviewsPage() {
             </button>
           ))}
         </div>
-        <label className="rv-sort">
-          <span className="sr-only">{t("rv.sortLabel")}</span>
-          <select value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
-            {SORTS.map((s) => (
-              <option key={s} value={s}>
-                {t(`rv.sort.${s}`)}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className="rv-sort">
+          <Select value={sort} onChange={setSort} ariaLabel={t("rv.sortLabel")} align="end" options={SORTS.map((s) => ({ value: s, label: t(`rv.sort.${s}`) }))} />
+        </div>
       </div>
 
       {error && <div className="rv-note">{error}</div>}

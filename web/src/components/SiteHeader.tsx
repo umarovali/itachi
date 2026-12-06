@@ -4,7 +4,7 @@ import LocalePicker from "./LocalePicker";
 import MobileMenu from "./MobileMenu";
 import ThemeToggle from "./ThemeToggle";
 import { useI18n } from "../lib/i18n";
-import { IconGrid, IconHome, IconStar } from "./Icons";
+import { IconGrid, IconHome, IconReceipt, IconStar } from "./Icons";
 
 export default function SiteHeader() {
   const { t } = useI18n();
@@ -26,6 +26,9 @@ export default function SiteHeader() {
         <Link to="/#games" className="site-header__link" title={t("nav.catalog")}><IconGrid size={18} /> <span className="site-header__label">{t("nav.catalog")}</span></Link>
         <NavLink to="/reviews" className={({ isActive }) => `site-header__link ${isActive ? "is-active" : ""}`} title={t("nav.reviews")}>
           <IconStar size={18} /> <span className="site-header__label">{t("nav.reviews")}</span>
+        </NavLink>
+        <NavLink to="/orders" className={({ isActive }) => `site-header__link ${isActive ? "is-active" : ""}`} title={t("nav.orders")}>
+          <IconReceipt size={18} /> <span className="site-header__label">{t("nav.orders")}</span>
         </NavLink>
       </nav>
 

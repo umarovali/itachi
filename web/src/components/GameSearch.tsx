@@ -2,6 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { games, type Game } from "../data/games";
 import { useI18n } from "../lib/i18n";
+import { useGames } from "../lib/store";
 
 const MIN_CHARS = 3;
 
@@ -13,6 +14,9 @@ const ALIASES: Record<string, string[]> = {
   roblox: ["roblox", "роблокс", "роблох", "роблакс"],
   "genshin-impact": ["genshin impact", "геншин импакт", "геншин", "генщин"],
   "standoff-2": ["standoff 2", "standoff", "стандофф", "стандоф", "стендофф", "стендоф", "стэндофф"],
+  "lords-mobile": ["lords mobile", "лордс мобайл", "лордс", "лорд мобайл"],
+  steam: ["steam", "стим", "стим кошелек", "steam wallet"],
+  telegram: ["telegram", "телеграм", "телеграмм", "тг", "stars", "старс", "звезды", "premium", "премиум"],
 };
 
 /** Нижний регистр, ё→е, без пробелов, дефисов и апострофов: «Фри-фаер» = «фрифаер» */
@@ -39,7 +43,8 @@ export default function GameSearch({ className = "", onPick }: { className?: str
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
 
-  const results = useMemo(() => searchGames(query), [query]);
+  const available = useGames();
+  const results = useMemo(() => searchGames(query).filter((g) => available.includes(g)), [query, available]);
   const ready = norm(query).length >= MIN_CHARS;
 
   useEffect(() => setActive(0), [query]);

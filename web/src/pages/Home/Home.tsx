@@ -1,7 +1,8 @@
 import { Link } from "react-router-dom";
 import GameCard from "../../components/GameCard";
+import HomeReviews from "../../components/HomeReviews";
 import { GemCluster, IconArrow, IconBolt, IconGift, IconHeadset, IconShield } from "../../components/Icons";
-import { games } from "../../data/games";
+import { useGames } from "../../lib/store";
 import { WinterEdge, WinterHero } from "../../components/Winter";
 import Lines from "../../components/Lines";
 import { useI18n } from "../../lib/i18n";
@@ -10,6 +11,7 @@ const CHANNEL = "https://t.me/+CupXqM_28Bc4Njky";
 
 export default function Home() {
   const { t } = useI18n();
+  const games = useGames();
   return (
     <div className="home">
       <div className="hero-wrap">
@@ -44,6 +46,8 @@ export default function Home() {
       </section>
       <WinterEdge />
       </div>
+
+      <HomeReviews />
 
       <section className="home__games" id="games">
         <div className="section-head">

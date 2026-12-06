@@ -7,11 +7,14 @@
 @use "../components/MobileMenu";
 @use "../components/GameSearch";
 @use "../pages/Reviews";
+@use "../pages/Orders";
 @use "../components/LocalePicker";
 @use "../components/GameCard";
 @use "../components/GameStore";
+@use "../components/Select";
 @use "../components/Checkout";
 @use "../components/Footer";
+@use "../components/BottomNav";
 @use "../pages/Home/Home";
 @use "./art";
 @use "./winter";

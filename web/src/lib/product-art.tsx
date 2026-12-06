@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { CurrencyArt, TicketArt, type TicketKind } from "../components/CurrencyArt";
 import { PubgVoucherArt } from "../components/PubgVoucherArt";
 import type { Product } from "./api";
+import { tr } from "./i18n";
 
 export interface ProductArt {
   /** содержимое плитки над названием */
@@ -37,6 +38,19 @@ function ticketKind(p: Product): TicketKind {
   return "week";
 }
 
+function labelOf(game: string, p: Product): ReactNode {
+  if (game === "steam") {
+    const usd = /(\d+)\s*\$/.exec(p.name)?.[1];
+    return usd ? <><b>{usd}</b><small>Steam</small></> : null;
+  }
+  if (game === "telegram") {
+    if (p.type === "stars") return <><b>★</b><small>Stars</small></>;
+    const months = /(\d+)/.exec(p.name)?.[1];
+    return months ? <><b>{months}</b><small>{tr("unit.months")} · Premium</small></> : null;
+  }
+  return null;
+}
+
 /** Плитка-картинка для карточки товара: фото пакета, валюта игры (больше пакет — больше пирамида) или билет для наборов */
 export function makeProductArt(game: string, products: Product[]): (p: Product) => ProductArt | null {
   const packs = products.filter((p) => p.type !== "voucher").sort((a, b) => a.priceKgs - b.priceKgs);
@@ -46,6 +60,8 @@ export function makeProductArt(game: string, products: Product[]): (p: Product) 
   );
   const photos = PACK_PHOTOS[game];
   return (p) => {
+    const label = labelOf(game, p);
+    if (label) return { tile: <span className={`tile-art__label tile-art__label--${game}`}>{label}</span> };
     const level = levelOf.get(p.sku) ?? 1;
     if (p.type === "voucher") {
       if (game === "free-fire") {

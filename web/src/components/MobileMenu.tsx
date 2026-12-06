@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link, NavLink, useLocation } from "react-router-dom";
-import { games } from "../data/games";
+import { useGames } from "../lib/store";
 import GameSearch from "./GameSearch";
 import { useI18n } from "../lib/i18n";
 import { applyTheme, getTheme } from "../lib/theme";
-import { IconArrow, IconGrid, IconHeadset, IconHome, IconSend, IconStar } from "./Icons";
+import { IconHeadset, IconSend } from "./Icons";
 
 const CHANNEL = "https://t.me/+CupXqM_28Bc4Njky";
 const SUPPORT = "https://t.me/faapaysupport";
@@ -13,6 +13,7 @@ const SUPPORT = "https://t.me/faapaysupport";
 /** Бургер-меню для ноутбуков, планшетов и телефонов: кнопка в шапке + выезжающая панель */
 export default function MobileMenu() {
   const { t } = useI18n();
+  const games = useGames();
   const { pathname, hash } = useLocation();
   const [open, setOpen] = useState(false);
   const [dark, setDark] = useState(() => getTheme() === "dark");
@@ -73,24 +74,6 @@ export default function MobileMenu() {
             </div>
 
             {open && <GameSearch onPick={() => setOpen(false)} />}
-
-            <nav className="mmenu__nav">
-              <NavLink to="/" end className={({ isActive }) => `mmenu__link ${isActive ? "is-active" : ""}`} tabIndex={open ? 0 : -1}>
-                <span className="mmenu__icon"><IconHome size={20} /></span>
-                {t("nav.home")}
-                <IconArrow size={16} />
-              </NavLink>
-              <Link to="/#games" className="mmenu__link" tabIndex={open ? 0 : -1}>
-                <span className="mmenu__icon"><IconGrid size={20} /></span>
-                {t("nav.catalog")}
-                <IconArrow size={16} />
-              </Link>
-              <NavLink to="/reviews" className={({ isActive }) => `mmenu__link ${isActive ? "is-active" : ""}`} tabIndex={open ? 0 : -1}>
-                <span className="mmenu__icon"><IconStar size={20} /></span>
-                {t("nav.reviews")}
-                <IconArrow size={16} />
-              </NavLink>
-            </nav>
 
             <h3 className="mmenu__label">{t("menu.games")}</h3>
             <div className="mmenu__games">

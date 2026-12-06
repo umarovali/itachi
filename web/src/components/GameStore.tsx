@@ -1,6 +1,6 @@
-import { GemCluster, IconCoin, IconGrid, IconSparkle, IconTicket, IconTypeGem } from "./Icons";
+import { GemCluster, IconCoin, IconFire, IconGrid, IconSparkle, IconStar, IconTicket, IconTypeGem } from "./Icons";
 import { WinterHero } from "./Winter";
-import { useEffect, useMemo, useState, type ReactElement } from "react";
+import { useEffect, useMemo, useState, type CSSProperties, type ReactElement } from "react";
 import type { Game } from "../data/games";
 import { clearActiveOrder, loadActiveOrder, rememberOrder, saveActiveOrder } from "../lib/active-order";
 import { api, type Order, type Product } from "../lib/api";
@@ -8,10 +8,11 @@ import { PAY_CURRENCY } from "../lib/currency";
 import { trText, useI18n } from "../lib/i18n";
 import { makeProductArt } from "../lib/product-art";
 import { localizeProductName } from "../lib/product-name";
-import { useStore } from "../lib/store";
+import { onSale, useStore } from "../lib/store";
 import OrderReceipt from "./OrderReceipt";
 import PaymentOptions, { defaultPay, payMethodId, type ForeignCountry, type PayTab } from "./PaymentOptions";
 import ProductCard from "./ProductCard";
+import Select from "./Select";
 import Stepper from "./Stepper";
 
 // иконка кнопки фильтра по типу товара
@@ -23,7 +24,19 @@ const TYPE_ICON: Record<string, (p: { size?: number }) => ReactElement> = {
   robux: IconCoin,
   gold: IconCoin,
   crystal: IconSparkle,
+  sale: IconFire,
+  stars: IconStar,
+  premium: IconStar,
+  wallet: IconCoin,
 };
+
+type Group = readonly [string, string, Product[]];
+const QTY_PRESETS = [50, 100, 250, 500, 1000, 2500, 5000];
+const QTY_DEFAULT = 100;
+const QTY_STEP = 50;
+const clampQty = (u: NonNullable<Product["unit"]>, n: number) => Math.min(u.max, Math.max(u.min, Math.round(n)));
+const unitTotal = (u: NonNullable<Product["unit"]>, n: number) => Math.max(1, Math.ceil(u.priceKgs * n - 1e-9));
+const saleFirst = (items: Product[]) => [...items].sort((a, b) => Number(onSale(b)) - Number(onSale(a)));
 
 
 function useCountdown(until: string | undefined) {
@@ -46,11 +59,11 @@ type Validation = { state: "idle" } | { state: "checking" } | { state: "ok"; nic
 
 export default function GameStore({ game }: { game: Game }) {
   const { catalog, catalogError, currency, priceOf, display } = useStore();
-  const { t, lang } = useI18n();
+  const { t, lang, locale } = useI18n();
 
   const gameProducts = useMemo(() => catalog?.products.filter((p) => p.game === game.slug) ?? [], [catalog, game.slug]);
   // группы товаров по типу: [тип, заголовок, товары]
-  const groups = useMemo(() => {
+  const groups = useMemo((): Group[] => {
     const map = new Map<string, Product[]>();
     for (const p of gameProducts) {
       if (!map.has(p.type)) map.set(p.type, []);
@@ -59,6 +72,7 @@ export default function GameStore({ game }: { game: Game }) {
     // внутри группы — от дешёвого к дорогому (порядок самих групп не меняется)
     return [...map.entries()].map(([type, items]) => [type, trText(game.groupLabels[type] ?? "Товары"), [...items].sort((x, y) => x.priceKgs - y.priceKgs)] as const);
   }, [gameProducts, game.groupLabels, lang]);
+  const saleItems = useMemo(() => gameProducts.filter(onSale).sort((x, y) => x.priceKgs - y.priceKgs), [gameProducts]);
 
   // сортировка: от дешёвого (по умолчанию), от дорогого, популярные (больше всего покупок — первым)
   const [sort, setSort] = useState<CatalogSort>("cheap");
@@ -77,19 +91,26 @@ export default function GameStore({ game }: { game: Game }) {
   // фильтр каталога: "all" или тип товара
   const [filter, setFilter] = useState("all");
   useEffect(() => setFilter("all"), [game.slug]);
-  const filteredGroups = filter === "all" ? groups : groups.filter(([type]) => type === filter);
-  const shownGroups = useMemo(() => {
+  const filteredGroups = useMemo((): Group[] => {
+    const saleGroup: Group = ["sale", t("filter.sale"), saleItems];
+    if (filter === "sale") return saleItems.length ? [saleGroup] : groups;
+    if (filter !== "all") return groups.filter(([type]) => type === filter).map(([type, title, items]) => [type, title, saleFirst(items)] as const);
+    const rest = groups.map(([type, title, items]) => [type, title, items.filter((p) => !onSale(p))] as const).filter(([, , items]) => items.length > 0);
+    return saleItems.length ? [saleGroup, ...rest] : rest;
+  }, [groups, saleItems, filter, t]);
+  const shownGroups = useMemo((): Group[] => {
     if (sort === "cheap") return filteredGroups;
-    if (sort === "expensive") return filteredGroups.map(([type, title, items]) => [type, title, [...items].reverse()] as const);
+    if (sort === "expensive") return filteredGroups.map(([type, title, items]) => [type, title, saleFirst([...items].reverse())] as const);
     // популярные: один общий список, самый покупаемый — первым; при равенстве дешевле — раньше
     const all = filteredGroups.flatMap(([, , items]) => items);
-    all.sort((a, b) => (sold[b.sku] ?? 0) - (sold[a.sku] ?? 0) || a.priceKgs - b.priceKgs);
+    all.sort((a, b) => Number(onSale(b)) - Number(onSale(a)) || (sold[b.sku] ?? 0) - (sold[a.sku] ?? 0) || a.priceKgs - b.priceKgs);
     return [["popular", t("sort.popularTitle"), all] as const];
   }, [filteredGroups, sort, sold, t]);
 
   const artOf = useMemo(() => makeProductArt(game.slug, gameProducts), [game.slug, gameProducts, lang]); // lang: подписи на плитках
 
   const [selected, setSelected] = useState<Product | null>(null);
+  const [quantity, setQuantity] = useState(QTY_DEFAULT);
   const [fields, setFields] = useState<Record<string, string>>({});
   const [promoCode, setPromoCode] = useState("");
   const [promo, setPromo] = useState<{ code: string; percent: number } | null>(null);
@@ -129,7 +150,15 @@ export default function GameStore({ game }: { game: Game }) {
   const fieldsFilled = game.fields.every((f) => (fields[f.key] ?? "").trim());
   const validated = validation.state === "ok" && validation.key === fieldsKey;
 
-  const basePrice = selected ? priceOf(selected) : null;
+  const unit = selected?.unit;
+  const qtyValid = !unit || (Number.isInteger(quantity) && quantity >= unit.min && quantity <= unit.max);
+  const basePrice = selected ? (unit ? (priceOf(selected) === null ? null : unitTotal(unit, qtyValid ? quantity : clampQty(unit, quantity))) : priceOf(selected)) : null;
+  const listPrice =
+    selected && basePrice !== null && onSale(selected)
+      ? unit?.oldPriceKgs
+        ? unitTotal({ ...unit, priceKgs: unit.oldPriceKgs }, qtyValid ? quantity : clampQty(unit, quantity))
+        : selected.oldPriceKgs!
+      : basePrice;
   const finalPrice = basePrice !== null ? Math.round(basePrice * (1 - (promo?.percent ?? 0) / 100)) : null;
 
   const updateField = (key: string, value: string) => setFields((prev) => ({ ...prev, [key]: value }));
@@ -141,7 +170,7 @@ export default function GameStore({ game }: { game: Game }) {
       const sku = (selected ?? gameProducts[0])?.sku;
       if (!sku) return setValidation({ state: "error", message: t("err.catalogWait") });
       const res = await api.validatePlayer(game.slug, sku, fields);
-      setValidation(res.ok && res.nickname ? { state: "ok", nickname: res.nickname, key: fieldsKey } : { state: "error", message: res.error ?? t("err.idNotFound") });
+      setValidation(res.ok ? { state: "ok", nickname: res.nickname ?? "", key: fieldsKey } : { state: "error", message: res.error ?? t("err.idNotFound") });
     } catch (e) {
       setValidation({ state: "error", message: (e as Error).message || t("err.checkFailed") });
     }
@@ -163,6 +192,7 @@ export default function GameStore({ game }: { game: Game }) {
 
   const goToPayment = async () => {
     if (!selected) return setStatus(t("err.selectItem"));
+    if (unit && !qtyValid) return setStatus(t("qty.invalid", { min: unit.min, max: unit.max }));
     if (!fieldsFilled) return setStatus(t("err.fillPlayer"));
     if (!validated) return setStatus(t("err.pressCheck"));
     setStatus("");
@@ -174,6 +204,7 @@ export default function GameStore({ game }: { game: Game }) {
         fields,
         displayCurrency: currency,
         promoCode: promo?.code,
+        quantity: unit ? quantity : undefined,
       });
       setOrder(created);
       saveActiveOrder(game.slug, created.id);
@@ -216,6 +247,7 @@ export default function GameStore({ game }: { game: Game }) {
 
   function resetForm() {
     setSelected(null);
+    setQuantity(QTY_DEFAULT);
     setFields({});
     setPromoCode("");
     setPromo(null);
@@ -249,21 +281,31 @@ export default function GameStore({ game }: { game: Game }) {
             <h2>{t("catalog.pick")}</h2>
           </div>
           {groups.length > 0 && (
-            <label className="catalog-sort">
+            <div className="catalog-sort">
               <span className="catalog-sort__label">{t("sort.label")}</span>
-              <select value={sort} onChange={(e) => setSort(e.target.value as CatalogSort)}>
-                <option value="cheap">{t("sort.cheap")}</option>
-                <option value="expensive">{t("sort.expensive")}</option>
-                <option value="popular">{t("sort.popular")}</option>
-              </select>
-            </label>
+              <Select
+                value={sort}
+                onChange={setSort}
+                ariaLabel={t("sort.label")}
+                align="end"
+                options={[
+                  { value: "cheap", label: t("sort.cheap") },
+                  { value: "expensive", label: t("sort.expensive") },
+                  { value: "popular", label: t("sort.popular") },
+                ]}
+              />
+            </div>
           )}
         </div>
         {catalogError && <div className="status status--warn">{t("catalog.error")}</div>}
         {!catalog && !catalogError && <div className="status">{t("catalog.loading")}</div>}
         {groups.length > 0 && (
           <div className="type-filter" role="radiogroup" aria-label={t("filter.aria")}>
-            {[["all", t("filter.all"), gameProducts.length] as const, ...groups.map(([type, title, items]) => [type, title, items.length] as const)].map(
+            {[
+              ["all", t("filter.all"), gameProducts.length] as const,
+              ...(saleItems.length ? [["sale", t("filter.sale"), saleItems.length] as const] : []),
+              ...groups.map(([type, title, items]) => [type, title, items.length] as const),
+            ].map(
               ([type, title, count]) => {
                 const Icon = type === "all" ? IconGrid : TYPE_ICON[type] ?? IconGrid;
                 return (
@@ -272,7 +314,7 @@ export default function GameStore({ game }: { game: Game }) {
                     type="button"
                     role="radio"
                     aria-checked={filter === type}
-                    className={`type-filter__chip ${filter === type ? "type-filter__chip--active" : ""}`}
+                    className={`type-filter__chip ${filter === type ? "type-filter__chip--active" : ""} ${type === "sale" ? "type-filter__chip--sale" : ""}`}
                     onClick={() => setFilter(type)}
                   >
                     <span className="type-filter__icon"><Icon size={16} /></span>
@@ -285,8 +327,11 @@ export default function GameStore({ game }: { game: Game }) {
           </div>
         )}
         {shownGroups.map(([type, title, items]) => (
-          <div className="game-store__group" key={type}>
-            <h3>{title}</h3>
+          <div className={`game-store__group ${type === "sale" ? "game-store__group--sale" : ""}`} key={type}>
+            <h3>
+              {type === "sale" && <IconFire size={20} />}
+              {title}
+            </h3>
             <div className="game-store__grid">
               {items.map((product) => (
                 <ProductCard
@@ -298,6 +343,7 @@ export default function GameStore({ game }: { game: Game }) {
                     if (step !== 1) return;
                     // повторный клик по выбранному товару снимает выбор
                     setSelected((prev) => (prev?.sku === p.sku ? null : p));
+                    if (p.unit) setQuantity((q) => clampQty(p.unit!, q));
                     setStatus("");
                   }}
                 />
@@ -321,14 +367,17 @@ export default function GameStore({ game }: { game: Game }) {
             <div className="order-summary">
               {selected ? (
                 <>
-                  <strong>{localizeProductName(selected.name)}</strong>
+                  <strong>
+                    {unit ? `${qtyValid ? quantity.toLocaleString(locale) : "…"} ` : ""}
+                    {localizeProductName(selected.name)}
+                  </strong>
                   <span>
-                    {basePrice === null || finalPrice === null ? "…" : promo ? (
+                    {listPrice === null || finalPrice === null ? "…" : listPrice !== finalPrice ? (
                       <>
-                        <s>{display(basePrice)}</s> <b>{display(finalPrice)}</b>
+                        <s>{display(listPrice)}</s> <b>{display(finalPrice)}</b>
                       </>
                     ) : (
-                      display(basePrice)
+                      display(finalPrice)
                     )}
                   </span>
                 </>
@@ -338,6 +387,65 @@ export default function GameStore({ game }: { game: Game }) {
             </div>
 
             <div className="order-form">
+              {unit && selected && (
+                <div className="qty-picker">
+                  <div className="qty-picker__box">
+                    <div className="qty-picker__head">
+                      <span>{t("qty.receive")}</span>
+                      <span>{localizeProductName(selected.name)}</span>
+                    </div>
+                    <div className="qty-picker__value">
+                      <input
+                        className="qty-picker__input"
+                        type="number"
+                        inputMode="numeric"
+                        min={unit.min}
+                        max={unit.max}
+                        aria-label={t("qty.invalid", { min: unit.min, max: unit.max })}
+                        value={Number.isFinite(quantity) ? quantity : ""}
+                        onChange={(e) => setQuantity(e.target.value === "" ? NaN : Math.floor(Number(e.target.value)))}
+                        onBlur={() => setQuantity((q) => clampQty(unit, Number.isFinite(q) ? q : unit.min))}
+                        style={{ width: `${Math.max(2, String(Number.isFinite(quantity) ? quantity : "").length) + 0.5}ch` }}
+                      />
+                      {selected.type === "stars" && <span className="qty-picker__star" aria-hidden="true">★</span>}
+                    </div>
+                    <div className="qty-picker__row">
+                      <button type="button" className="qty-picker__step" aria-label="−" onClick={() => setQuantity((q) => clampQty(unit, (Number.isFinite(q) ? q : unit.min) - QTY_STEP))}>
+                        −
+                      </button>
+                      <input
+                        className="qty-picker__range"
+                        type="range"
+                        min={unit.min}
+                        max={unit.max}
+                        step={QTY_STEP}
+                        value={Number.isFinite(quantity) ? clampQty(unit, quantity) : unit.min}
+                        onChange={(e) => setQuantity(Number(e.target.value))}
+                        style={{ "--fill": `${(((Number.isFinite(quantity) ? clampQty(unit, quantity) : unit.min) - unit.min) / (unit.max - unit.min)) * 100}%` } as CSSProperties}
+                      />
+                      <button type="button" className="qty-picker__step" aria-label="+" onClick={() => setQuantity((q) => clampQty(unit, (Number.isFinite(q) ? q : unit.min) + QTY_STEP))}>
+                        +
+                      </button>
+                    </div>
+                  </div>
+                  <div className="qty-picker__presets">
+                    {QTY_PRESETS.filter((n) => n >= unit.min && n <= unit.max).map((n) => (
+                      <button key={n} type="button" className={`qty-picker__preset ${quantity === n ? "qty-picker__preset--active" : ""}`} onClick={() => setQuantity(n)}>
+                        {n.toLocaleString(locale)}
+                        {selected.type === "stars" && <span className="qty-picker__preset-star">★</span>}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="qty-picker__total">
+                    <span>{t("qty.total")}</span>
+                    <b>
+                      {listPrice !== null && finalPrice !== null && listPrice !== finalPrice && <s className="qty-picker__old">{display(listPrice)}</s>}
+                      {finalPrice === null ? "…" : display(finalPrice)}
+                    </b>
+                  </div>
+                  {selected.type === "stars" && <p className="qty-picker__hint">{t("qty.hint.stars")}</p>}
+                </div>
+              )}
               {game.fields.map((field) => (
                 <label key={field.key}>
                   <span>{trText(field.label)}</span>
@@ -357,7 +465,13 @@ export default function GameStore({ game }: { game: Game }) {
                 </button>
                 {validated && validation.state === "ok" && (
                   <span className="player-check__ok">
-                    ✓ {t("player")} <b>{validation.nickname}</b>
+                    {validation.nickname ? (
+                      <>
+                        ✓ {t("player")} <b>{validation.nickname}</b>
+                      </>
+                    ) : (
+                      <>✓ {t("player.accepted")}</>
+                    )}
                   </span>
                 )}
                 {validation.state === "ok" && !validated && <span className="player-check__warn">{t("changed")}</span>}
