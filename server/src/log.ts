@@ -1,4 +1,4 @@
-const stamp = () => new Date().toLocaleTimeString("ru-RU");
+const stamp = () => new Date().toLocaleString("ru-RU");
 
 export const log = {
   info: (msg: string, ...rest: unknown[]) => console.log(`[${stamp()}] ${msg}`, ...rest),

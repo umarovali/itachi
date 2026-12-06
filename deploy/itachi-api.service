@@ -12,6 +12,8 @@ RestartSec=5
 Environment=NODE_ENV=production
 Environment=TZ=Asia/Bishkek
 MemoryMax=600M
+StandardOutput=append:/var/log/itachi/api.log
+StandardError=append:/var/log/itachi/api.log
 
 [Install]
 WantedBy=multi-user.target
