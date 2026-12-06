@@ -201,7 +201,7 @@ export default function Orders({ onUnauthorized }: { onUnauthorized: () => void 
             </button>
           ))}
         </div>
-        <input className="search" type="search" placeholder="Поиск: номер, ID игрока, @telegram, сумма" value={query} onChange={(e) => setQuery(e.target.value)} />
+        <input className="search" type="search" placeholder="Поиск: номер, ID игрока, сумма" value={query} onChange={(e) => setQuery(e.target.value)} />
       </section>
 
       {error && <div className="note note--bad">{error}</div>}
@@ -287,9 +287,13 @@ function OrderDetails({ order: o, onChanged, onUnauthorized }: { order: AdminOrd
           <div>
             <dt>Покупатель</dt>
             <dd>
-              <a href={`https://t.me/${o.telegram.replace(/^@/, "")}`} target="_blank" rel="noreferrer">
-                {o.telegram}
-              </a>
+              {o.telegram ? (
+                <a href={`https://t.me/${o.telegram.replace(/^@/, "")}`} target="_blank" rel="noreferrer">
+                  {o.telegram}
+                </a>
+              ) : (
+                "—"
+              )}
               {o.displayCurrency !== "KGS" && <small> · смотрел цены в {o.displayCurrency}</small>}
             </dd>
           </div>

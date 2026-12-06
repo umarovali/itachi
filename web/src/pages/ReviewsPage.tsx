@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { useSearchParams } from "react-router-dom";
 import { findGame, games } from "../data/games";
-import { loadPlayerId, loadTelegram } from "../lib/active-order";
+import { myOrderIds } from "../lib/active-order";
 import { api, type Review, type ReviewAccess, type ReviewsData } from "../lib/api";
 import { formatDate } from "../lib/dates";
 import { useI18n } from "../lib/i18n";
@@ -82,45 +82,50 @@ function ReviewCard({ r }: { r: Review }) {
   );
 }
 
-/** Форма отзыва: сначала проверяем заказ (номер + Telegram), потом оценка и текст */
+/** Форма отзыва: сайт сам находит выполненные заказы из этого браузера, покупатель ставит оценку и пишет текст */
 function ReviewForm({ onDone }: { onDone: (r: Review) => void }) {
   const { t } = useI18n();
   const [params] = useSearchParams();
   const wanted = (params.get("order") ?? "").toUpperCase();
-  const [uid, setUid] = useState(loadPlayerId);
-  const [telegram, setTelegram] = useState(loadTelegram);
   const [access, setAccess] = useState<ReviewAccess | null>(null);
   const [orderId, setOrderId] = useState("");
   const [rating, setRating] = useState(0);
   const [name, setName] = useState("");
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [done, setDone] = useState<Review | null>(null);
 
-  const check = async () => {
-    setError("");
-    setBusy(true);
-    try {
-      const a = await api.checkReview(telegram.trim(), uid.trim());
-      const first = a.orders.find((o) => o.orderId === wanted) ?? a.orders[0]!;
-      setAccess(a);
-      setOrderId(first.orderId);
-      setName((n) => n || first.nickname || "");
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setBusy(false);
+  useEffect(() => {
+    const ids = myOrderIds();
+    if (wanted && !ids.includes(wanted)) ids.unshift(wanted);
+    if (!ids.length) {
+      setAccess({ ok: true, orders: [], pending: 0, reviewed: 0 });
+      setLoading(false);
+      return;
     }
-  };
+    api
+      .checkReview(ids)
+      .then((a) => {
+        setAccess(a);
+        const first = a.orders.find((o) => o.orderId === wanted) ?? a.orders[0];
+        if (first) {
+          setOrderId(first.orderId);
+          setName((n) => n || first.nickname || "");
+        }
+      })
+      .catch((e: Error) => setError(e.message))
+      .finally(() => setLoading(false));
+  }, [wanted]);
 
   const send = async () => {
-    if (!access) return;
+    if (!orderId) return;
     if (!rating) return setError(t("srv.rvRating"));
     setError("");
     setBusy(true);
     try {
-      const r = await api.createReview({ orderId, telegram: telegram.trim(), uid: uid.trim(), name: name.trim(), rating, text: text.trim() });
+      const r = await api.createReview({ orderId, name: name.trim(), rating, text: text.trim() });
       setDone(r);
       onDone(r);
     } catch (e) {
@@ -146,50 +151,36 @@ function ReviewForm({ onDone }: { onDone: (r: Review) => void }) {
 
   const picked = access?.orders.find((o) => o.orderId === orderId) ?? access?.orders[0];
   const game = picked ? findGame(picked.game) : undefined;
+  // почему нечего оценить: нет заказов, ещё выполняются или отзывы уже оставлены
+  const emptyNote = !access ? "" : access.pending > 0 ? t("rv.notYet") : access.reviewed > 0 ? t("srv.rvAllDone") : t("rv.noOrders");
 
   return (
     <form
       className="review-form"
       onSubmit={(e) => {
         e.preventDefault();
-        void (access ? send() : check());
+        void send();
       }}
     >
       <h2 id="rv-form-title">{t("rv.write")}</h2>
-      {!access ? (
-        <>
-          <p className="review-form__sub">{t("rv.formSub")}</p>
-          <label>
-            <span>Telegram</span>
-            <input value={telegram} onChange={(e) => setTelegram(e.target.value)} placeholder="@username" maxLength={40} autoComplete="off" spellCheck={false} autoFocus={!telegram} />
-          </label>
-          <label>
-            <span>{t("rv.uid")}</span>
-            <input value={uid} onChange={(e) => setUid(e.target.value)} placeholder={t("rv.uidPh")} maxLength={60} autoComplete="off" spellCheck={false} />
-          </label>
-          <button type="submit" className="btn btn--primary" disabled={busy || !uid.trim() || telegram.trim().length < 3}>
-            {busy ? t("rv.checking") : t("rv.continue")}
-          </button>
-        </>
+      {loading ? (
+        <p className="review-form__sub">{t("rv.checking")}</p>
+      ) : !picked ? (
+        !error && <p className="review-form__sub">{emptyNote}</p>
       ) : (
         <>
           <div className="review-form__order">
             {game && <img src={game.iconUrl} alt="" width={36} height={36} />}
             <span>
-              <b>{game?.title ?? picked?.game}</b>
-              <small>
-                {picked && localizeProductName(picked.productName)}
-              </small>
+              <b>{game?.title ?? picked.game}</b>
+              <small>{localizeProductName(picked.productName)}</small>
             </span>
-            <button type="button" className="review-form__change" onClick={() => setAccess(null)}>
-              {t("rv.change")}
-            </button>
           </div>
-          {access.orders.length > 1 && (
+          {access!.orders.length > 1 && (
             <label>
               <span>{t("rv.pick")}</span>
               <select className="review-form__select" value={orderId} onChange={(e) => setOrderId(e.target.value)}>
-                {access.orders.map((o) => (
+                {access!.orders.map((o) => (
                   <option key={o.orderId} value={o.orderId}>
                     {(findGame(o.game)?.title ?? o.game) + " · " + localizeProductName(o.productName)}
                   </option>

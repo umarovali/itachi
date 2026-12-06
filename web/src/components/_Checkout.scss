@@ -28,15 +28,6 @@
       b { color: v.$ink; font-variant-numeric: tabular-nums; }
       &--expired { color: v.$ember; }
     }
-    &__sender {
-      width: min(100%, 330px); display: flex; flex-direction: column; gap: 7px; text-align: left;
-      span { font-size: 12px; color: v.$muted; }
-      input {
-        width: 100%; padding: 14px 15px; border-radius: 4px; border: 1px solid v.$line;
-        background: v.$panel; color: v.$ink; outline: none;
-        &:focus { border-color: v.$accent-text; }
-      }
-    }
   }
 
   .btn:focus-visible, input:focus-visible { outline: 2px solid v.$accent; outline-offset: 2px; }
@@ -76,7 +67,6 @@
 
 @media (max-width: 700px) {
   .game-store .order-form input,
-  .game-store .payment-box__sender input { font-size: 16px; }
   .game-store {
     .payment-box__amount { font-size: 26px; }
     .order-summary { flex-direction: column; gap: 4px; }
@@ -108,24 +98,124 @@
 
 .order-done__note:last-child { padding-bottom: 20px; }
 
-.game-store .receipt-picker {
-  width: min(100%, 330px); display: flex; flex-direction: column; gap: 7px; text-align: left;
-  &__label { font-size: 12px; color: v.$muted; em { font-style: normal; opacity: .65; } }
-  &__input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
-  &__drop {
-    display: flex; align-items: center; gap: 12px; min-height: 72px; padding: 12px 14px; cursor: pointer;
-    border: 1px dashed v.$line; border-radius: 4px; background: v.$panel; color: v.$muted; font-size: 13px; line-height: 1.4;
-        &:hover { border-color: v.$accent-text; color: v.$ink; }
-    &--done { border-style: solid; border-color: rgba(69,212,131,.55); color: v.$ok; }
-    &--error { border-color: v.$ember; }
-    &--uploading { opacity: .7; cursor: progress; }
-    &--disabled { opacity: .5; pointer-events: none; }
-  }
-  &__input:focus-visible + .receipt-picker__error, &__drop:focus-within { outline: 2px solid v.$accent; outline-offset: 2px; }
-  &__icon { font-size: 26px; }
-  &__preview { width: 52px; height: 52px; object-fit: cover; border-radius: 4px; flex-shrink: 0; border: 1px solid v.$line; }
-  &__error { color: v.$ember; font-size: 12.5px; }
-}
 
 .game-store .payment-box__pay { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; font-size: 17px; }
 .game-store .payment-box__hint { max-width: 330px; font-size: 13px; color: v.$muted; margin-top: -6px; }
+
+// ---------- Способы оплаты: Кыргызстан / Другие страны / Россия ----------
+.game-store {
+  .pay-options { width: min(100%, 460px); display: flex; flex-direction: column; align-items: center; gap: 16px; }
+
+  .pay-tabs {
+    width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px;
+    padding: 5px; border: 1px solid v.$line; border-radius: 16px; background: v.$panel-2;
+  }
+  .pay-tab {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+    min-height: 64px; padding: 8px 6px; border: 1px solid transparent; border-radius: 12px; background: transparent;
+    color: v.$muted; font: 700 12.5px v.$font-display; line-height: 1.2; cursor: pointer;
+    transition: background .15s, color .15s, border-color .15s;
+    &:hover { color: v.$ink; }
+    &--active { background: v.$panel; border-color: v.$line; color: v.$ink; box-shadow: 0 4px 14px rgba(20, 10, 60, .12); }
+    &__flags { display: flex; .flag + .flag { margin-left: -6px; } .flag { box-shadow: 0 0 0 2px v.$panel-2; border-radius: 50%; } }
+  }
+  .pay-tab--active .pay-tab__flags .flag { box-shadow: 0 0 0 2px v.$panel; }
+
+  .pay-panel { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+  .pay-panel > .btn { width: min(100%, 330px); }
+
+  .pay-countries { width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .pay-country {
+    display: flex; align-items: center; justify-content: center; gap: 8px; padding: 9px 8px;
+    border: 1px solid v.$line; border-radius: 12px; background: v.$panel; color: v.$muted;
+    font: 700 13px v.$font-display; cursor: pointer;
+    &:hover { color: v.$ink; border-color: v.$accent-text; }
+    &--active { color: v.$ink; border-color: v.$accent-text; box-shadow: inset 0 0 0 1px v.$accent-text; }
+  }
+
+  // карта Visa
+  .pay-card {
+    position: relative; width: min(100%, 340px); aspect-ratio: 1.586; padding: 18px 20px;
+    display: flex; flex-direction: column; justify-content: space-between; text-align: left;
+    border-radius: 18px; color: #fff; overflow: hidden;
+    background:
+      radial-gradient(120% 90% at 100% 0%, rgba(255, 255, 255, .22), transparent 55%),
+      radial-gradient(90% 80% at 0% 100%, rgba(0, 0, 0, .35), transparent 60%),
+      linear-gradient(135deg, #7b4dff 0%, #4b23c8 48%, #24106b 100%);
+    box-shadow: 0 18px 40px rgba(50, 20, 140, .35), inset 0 1px 0 rgba(255, 255, 255, .25);
+    &::after {
+      content: ""; position: absolute; inset: 0; pointer-events: none;
+      background: repeating-linear-gradient(115deg, rgba(255, 255, 255, .04) 0 2px, transparent 2px 9px);
+    }
+    &__top { display: flex; align-items: center; justify-content: space-between; }
+    &__bank { font: 800 17px v.$font-display; letter-spacing: .12em; }
+    &__wave { opacity: .85; }
+    &__chip {
+      width: 42px; height: 32px; border-radius: 7px;
+      background: linear-gradient(135deg, #f7dc8a, #c9a243 55%, #f2d27a);
+      box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .18);
+      position: relative;
+      &::before, &::after { content: ""; position: absolute; background: rgba(0, 0, 0, .22); }
+      &::before { left: 0; right: 0; top: 50%; height: 1px; }
+      &::after { top: 0; bottom: 0; left: 50%; width: 1px; }
+    }
+    &__number {
+      font: 600 clamp(17px, 5.4vw, 22px) "Inter", system-ui, sans-serif; letter-spacing: .08em;
+      font-variant-numeric: tabular-nums; text-shadow: 0 1px 2px rgba(0, 0, 0, .3); white-space: nowrap;
+      &--empty { opacity: .55; }
+    }
+    &__bottom { display: flex; align-items: flex-end; justify-content: space-between; }
+    &__holder { font: 600 12px "Inter", system-ui, sans-serif; letter-spacing: .12em; opacity: .9; }
+    &__visa { font: italic 900 24px "Inter", system-ui, sans-serif; letter-spacing: -.02em; line-height: 1; }
+  }
+
+  // номер телефона для России
+  .pay-phone {
+    width: min(100%, 340px); padding: 18px 20px; border-radius: 18px; text-align: left;
+    display: flex; flex-direction: column; gap: 6px; color: #fff;
+    background:
+      radial-gradient(120% 90% at 100% 0%, rgba(255, 255, 255, .2), transparent 55%),
+      linear-gradient(135deg, #2f6bff 0%, #1d3fb8 55%, #0f1f66 100%);
+    box-shadow: 0 18px 40px rgba(20, 50, 160, .3), inset 0 1px 0 rgba(255, 255, 255, .25);
+    &__label { font-size: 12px; font-weight: 600; opacity: .8; }
+    &__num { font: 700 clamp(20px, 6vw, 24px) "Inter", system-ui, sans-serif; letter-spacing: .04em; font-variant-numeric: tabular-nums; &--empty { opacity: .55; } }
+    &__holder { font-size: 12.5px; font-weight: 600; opacity: .9; }
+  }
+
+  .pay-copy {
+    padding: 9px 16px; border: 1px solid v.$line; border-radius: 999px; background: v.$panel; color: v.$ink;
+    font: 700 13px v.$font-display; cursor: pointer; transition: border-color .15s, color .15s;
+    &:hover:not(:disabled) { border-color: v.$accent-text; }
+    &:disabled { opacity: .45; cursor: default; }
+    &--done { color: v.$ok; border-color: v.$ok; }
+  }
+  .pay-facts .pay-copy { padding: 5px 12px; font-size: 12px; }
+  .pay-copy-main { gap: 8px; &--done { background: v.$ok; border-color: v.$ok; } }
+
+  .pay-facts {
+    width: 100%; margin: 0; border: 1px solid v.$line; border-radius: 14px; background: v.$panel; overflow: hidden;
+    > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; }
+    > div + div { border-top: 1px solid v.$line; }
+    dt { color: v.$muted; font-size: 13px; text-align: left; }
+    dd { margin: 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; color: v.$muted; font-size: 13px; }
+    dd b { color: v.$ink; font: 800 16px v.$font-display; }
+    &__code { letter-spacing: .08em; }
+  }
+
+  .pay-steps {
+    width: 100%; margin: 0; padding: 0; list-style: none; counter-reset: pay-step; text-align: left;
+    display: flex; flex-direction: column; gap: 10px;
+    li { counter-increment: pay-step; position: relative; padding-left: 36px; color: v.$ink; font-size: 13.5px; line-height: 1.5; }
+    li::before {
+      content: counter(pay-step); position: absolute; left: 0; top: -1px;
+      width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
+      background: v.$accent; color: v.$on-accent; font: 800 12px v.$font-display;
+    }
+  }
+
+  @media (max-width: 420px) {
+    .pay-tab { font-size: 11.5px; min-height: 58px; }
+    .pay-country { flex-direction: column; gap: 4px; font-size: 12px; }
+    .pay-card { padding: 14px 16px; }
+  }
+}

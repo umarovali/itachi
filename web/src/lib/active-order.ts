@@ -15,37 +15,26 @@ export function loadActiveOrder(game: string): string | null {
   }
 }
 
-const TG_KEY = "faapay.telegram";
+const MY_ORDERS_KEY = "faapay.myOrders";
 
-export function saveTelegram(telegram: string): void {
+/** Номера заказов, сделанных в этом браузере (новые первыми): по ним предлагаем оставить отзыв */
+export function rememberOrder(id: string): void {
   try {
-    localStorage.setItem(TG_KEY, telegram);
+    const list = myOrderIds().filter((x) => x !== id);
+    localStorage.setItem(MY_ORDERS_KEY, JSON.stringify([id, ...list].slice(0, 50)));
   } catch {}
 }
 
-const UID_KEY = "faapay.uid";
-
-/** Игровой ID последнего заказа: подставляется в форму отзыва */
-export function savePlayerId(uid: string): void {
+export function myOrderIds(): string[] {
+  const ids: string[] = [];
   try {
-    if (uid) localStorage.setItem(UID_KEY, uid);
+    const v = JSON.parse(localStorage.getItem(MY_ORDERS_KEY) ?? "[]") as unknown;
+    if (Array.isArray(v)) ids.push(...v.filter((x): x is string => typeof x === "string"));
+    // заказ, сделанный до этого обновления, лежит только как «активный»
+    const active = JSON.parse(localStorage.getItem(KEY) ?? "null") as { id?: string } | null;
+    if (typeof active?.id === "string" && !ids.includes(active.id)) ids.push(active.id);
   } catch {}
-}
-
-export function loadPlayerId(): string {
-  try {
-    return localStorage.getItem(UID_KEY) ?? "";
-  } catch {
-    return "";
-  }
-}
-
-export function loadTelegram(): string {
-  try {
-    return localStorage.getItem(TG_KEY) ?? "";
-  } catch {
-    return "";
-  }
+  return ids.slice(0, 50);
 }
 
 export function clearActiveOrder(): void {

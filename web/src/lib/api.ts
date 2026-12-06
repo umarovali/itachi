@@ -32,7 +32,6 @@ export interface CreateOrderInput {
   game: string;
   sku: string;
   fields: Record<string, string>;
-  telegram: string;
   displayCurrency: CurrencyCode;
   promoCode?: string;
 }
@@ -83,6 +82,8 @@ export interface ReviewOrder {
 export interface ReviewAccess {
   ok: true;
   orders: ReviewOrder[];
+  pending: number;
+  reviewed: number;
 }
 
 async function request<T>(path: string, init?: { method?: string; body?: unknown }): Promise<T> {
@@ -111,26 +112,10 @@ export const api = {
   checkPromo: (code: string) => request<PromoResult>("/promo/check", { method: "POST", body: { code } }),
   createOrder: (input: CreateOrderInput) => request<Order>("/orders", { method: "POST", body: input }),
   getOrder: (id: string) => request<Order>(`/orders/${encodeURIComponent(id)}`),
-  markPaid: (id: string, senderName: string, method: string) =>
-    request<Order>(`/orders/${encodeURIComponent(id)}/paid`, { method: "POST", body: { senderName, method } }),
-  async uploadReceipt(id: string, image: Blob): Promise<Order> {
-    let res: Response;
-    try {
-      res = await fetch(`/api/orders/${encodeURIComponent(id)}/receipt`, {
-        method: "POST",
-        headers: { "Content-Type": image.type || "image/jpeg" },
-        body: image,
-      });
-    } catch {
-      throw new Error(tr("net.upload"));
-    }
-    const data = (await res.json().catch(() => null)) as (Order & { error?: string }) | null;
-    if (!res.ok) throw new Error(data?.error ? localizeServerMessage(data.error) : tr("upload.fail", { n: res.status }));
-    return data as Order;
-  },
+  markPaid: (id: string, method: string) => request<Order>(`/orders/${encodeURIComponent(id)}/paid`, { method: "POST", body: { method } }),
   reviews: () => request<ReviewsData>("/reviews"),
-  checkReview: (telegram: string, uid: string) => request<ReviewAccess>("/reviews/check", { method: "POST", body: { telegram, uid } }),
-  createReview: (input: { orderId: string; telegram: string; uid: string; name: string; rating: number; text: string }) =>
+  checkReview: (orderIds: string[]) => request<ReviewAccess>("/reviews/check", { method: "POST", body: { orderIds } }),
+  createReview: (input: { orderId: string; name: string; rating: number; text: string }) =>
     request<Review>("/reviews", { method: "POST", body: input }),
   cancelOrder: (id: string) => request<Order>(`/orders/${encodeURIComponent(id)}/cancel`, { method: "POST", body: {} }),
 };

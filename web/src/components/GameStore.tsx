@@ -2,17 +2,16 @@ import { GemCluster, IconCoin, IconGrid, IconSparkle, IconTicket, IconTypeGem } 
 import { WinterHero } from "./Winter";
 import { useEffect, useMemo, useState, type ReactElement } from "react";
 import type { Game } from "../data/games";
-import { PAY_LINK, PAY_METHOD_ID } from "../data/payment-methods";
-import { clearActiveOrder, loadActiveOrder, saveActiveOrder, savePlayerId, saveTelegram } from "../lib/active-order";
+import { clearActiveOrder, loadActiveOrder, rememberOrder, saveActiveOrder } from "../lib/active-order";
 import { api, type Order, type Product } from "../lib/api";
-import { PAY_CURRENCY, formatMoney } from "../lib/currency";
+import { PAY_CURRENCY } from "../lib/currency";
 import { trText, useI18n } from "../lib/i18n";
 import { makeProductArt } from "../lib/product-art";
 import { localizeProductName } from "../lib/product-name";
 import { useStore } from "../lib/store";
 import OrderReceipt from "./OrderReceipt";
+import PaymentOptions, { defaultPay, payMethodId, type ForeignCountry, type PayTab } from "./PaymentOptions";
 import ProductCard from "./ProductCard";
-import ReceiptPicker from "./ReceiptPicker";
 import Stepper from "./Stepper";
 
 // иконка кнопки фильтра по типу товара
@@ -26,7 +25,6 @@ const TYPE_ICON: Record<string, (p: { size?: number }) => ReactElement> = {
   crystal: IconSparkle,
 };
 
-const TELEGRAM_RE = /^@[A-Za-z0-9_]{5,32}$/;
 
 function useCountdown(until: string | undefined) {
   const [now, setNow] = useState(() => Date.now());
@@ -93,14 +91,12 @@ export default function GameStore({ game }: { game: Game }) {
 
   const [selected, setSelected] = useState<Product | null>(null);
   const [fields, setFields] = useState<Record<string, string>>({});
-  const [telegram, setTelegram] = useState("");
   const [promoCode, setPromoCode] = useState("");
   const [promo, setPromo] = useState<{ code: string; percent: number } | null>(null);
   const [promoMsg, setPromoMsg] = useState("");
   const [validation, setValidation] = useState<Validation>({ state: "idle" });
   const [step, setStep] = useState(1);
   const [order, setOrder] = useState<Order | null>(null);
-  const [senderName, setSenderName] = useState("");
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
 
@@ -169,7 +165,6 @@ export default function GameStore({ game }: { game: Game }) {
     if (!selected) return setStatus(t("err.selectItem"));
     if (!fieldsFilled) return setStatus(t("err.fillPlayer"));
     if (!validated) return setStatus(t("err.pressCheck"));
-    if (!TELEGRAM_RE.test(telegram.trim())) return setStatus(t("err.telegram"));
     setStatus("");
     setBusy(true);
     try {
@@ -177,14 +172,12 @@ export default function GameStore({ game }: { game: Game }) {
         game: game.slug,
         sku: selected.sku,
         fields,
-        telegram: telegram.trim(),
         displayCurrency: currency,
         promoCode: promo?.code,
       });
       setOrder(created);
       saveActiveOrder(game.slug, created.id);
-      saveTelegram(telegram.trim());
-      savePlayerId((fields.uid ?? "").trim());
+      rememberOrder(created.id);
       setStep(2);
     } catch (e) {
       setStatus((e as Error).message);
@@ -193,14 +186,16 @@ export default function GameStore({ game }: { game: Game }) {
     }
   };
 
+  // способ оплаты: Кыргызстан (QR), другие страны (карта Visa), Россия (по номеру телефона)
+  const [payTab, setPayTab] = useState<PayTab>(() => defaultPay(currency).tab);
+  const [payCountry, setPayCountry] = useState<ForeignCountry>(() => defaultPay(currency).country);
+
   const confirmPaid = async () => {
     if (!order) return;
-    if (!order.hasReceipt) return setStatus(t("err.receipt"));
-    if (senderName.trim().length < 2) return setStatus(t("err.sender"));
     setStatus("");
     setBusy(true);
     try {
-      setOrder(await api.markPaid(order.id, senderName.trim(), PAY_METHOD_ID));
+      setOrder(await api.markPaid(order.id, payMethodId(payTab, payCountry)));
       setStep(3);
     } catch (e) {
       setStatus((e as Error).message);
@@ -222,14 +217,12 @@ export default function GameStore({ game }: { game: Game }) {
   function resetForm() {
     setSelected(null);
     setFields({});
-    setTelegram("");
     setPromoCode("");
     setPromo(null);
     setPromoMsg("");
     setValidation({ state: "idle" });
     setStep(1);
     setOrder(null);
-    setSenderName("");
     setStatus("");
   }
 
@@ -389,19 +382,6 @@ export default function GameStore({ game }: { game: Game }) {
                   </button>
                 </div>
               </label>
-              <label>
-                <span>
-                  Telegram <em>{t("tg.required")}</em>
-                </span>
-                <input
-                  value={telegram}
-                  onChange={(e) => setTelegram(e.target.value.replace(/\s/g, ""))}
-                  placeholder="@username"
-                  autoComplete="off"
-                  spellCheck={false}
-                  maxLength={33}
-                />
-              </label>
               {promoMsg && <div className={`status ${promo ? "status--ok" : "status--warn"}`}>{promoMsg}</div>}
 
               <button type="button" className="btn btn--primary" onClick={goToPayment} disabled={busy}>
@@ -413,40 +393,19 @@ export default function GameStore({ game }: { game: Game }) {
 
         {step === 2 && order && (
           <div className="payment-box">
-            <p>{t("pay.instr")}</p>
-            <div className="payment-box__amount">{formatMoney(order.amount, PAY_CURRENCY)}</div>
-            {foreign && <div className="payment-box__approx">{display(order.amount)}</div>}
-            <div className="payment-box__notice">
-              <b>{t("pay.exact")}</b>{t("pay.exactRest")}
-              {foreign && <> {t("pay.foreign")}</>}
-            </div>
-
-            <a className="btn btn--primary payment-box__pay" href={PAY_LINK} target="_blank" rel="noreferrer">
-              {t("pay.btn", { amount: formatMoney(order.amount, PAY_CURRENCY) })}
-            </a>
-            <small className="payment-box__hint">{t("pay.hint")}</small>
+            <PaymentOptions order={order} tab={payTab} country={payCountry} onTab={setPayTab} onCountry={setPayCountry} />
+            {payTab === "kg" && (
+              <div className="payment-box__notice">
+                <b>{t("pay.exact")}</b>{t("pay.exactRest")}
+                {foreign && <> {t("pay.foreign")}</>}
+              </div>
+            )}
 
             {countdown && (
               <div className={`payment-box__timer ${countdown.expired ? "payment-box__timer--expired" : ""}`}>
                 {countdown.expired ? t("pay.expired") : <>{t("pay.within")} <b>{countdown.text}</b></>}
               </div>
             )}
-
-            <ReceiptPicker
-              key={order.id}
-              alreadyUploaded={order.hasReceipt}
-              disabled={busy || countdown?.expired}
-              upload={async (image) => {
-                const updated = await api.uploadReceipt(order.id, image);
-                setOrder(updated);
-                setStatus("");
-              }}
-            />
-
-            <label className="payment-box__sender">
-              <span>{t("sender.label")}</span>
-              <input value={senderName} onChange={(e) => setSenderName(e.target.value)} placeholder={t("sender.ph")} autoComplete="off" maxLength={60} />
-            </label>
 
             <button type="button" className="btn btn--primary" onClick={confirmPaid} disabled={busy || countdown?.expired}>
               {busy ? t("pay.sending") : t("pay.paid")}

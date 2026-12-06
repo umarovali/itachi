@@ -1,6 +1,6 @@
 import { useId, type ReactElement } from "react";
 
-export type Country = "kg" | "ru" | "kz" | "uz" | "gb";
+export type Country = "kg" | "ru" | "kz" | "uz" | "tj" | "gb";
 
 /** Круглые флаги в SVG (эмодзи-флаги не отображаются на Windows) */
 export default function Flag({ country, size = 20 }: { country: Country; size?: number }) {
@@ -65,6 +65,18 @@ const FLAGS: Record<Country, ReactElement> = {
         <circle cx="14" cy="3" r=".7" /><circle cx="16.6" cy="3" r=".7" /><circle cx="19.2" cy="3" r=".7" />
         <circle cx="15.3" cy="5.4" r=".7" /><circle cx="17.9" cy="5.4" r=".7" /><circle cx="20.5" cy="5.4" r=".7" />
         <circle cx="16.6" cy="7.8" r=".7" /><circle cx="19.2" cy="7.8" r=".7" />
+      </g>
+    </>
+  ),
+  tj: (
+    <>
+      <rect width="32" height="32" fill="#fff" />
+      <rect width="32" height="9.2" fill="#cc0000" />
+      <rect y="22.8" width="32" height="9.2" fill="#006600" />
+      <path d="M13.2 17.6h5.6l.5-2.4-1.5 1.1-1.8-2.3-1.8 2.3-1.5-1.1z" fill="#f8c300" />
+      <g fill="#f8c300">
+        <circle cx="10.6" cy="14.6" r=".65" /><circle cx="11.8" cy="12.6" r=".65" /><circle cx="13.8" cy="11.3" r=".65" />
+        <circle cx="16" cy="10.9" r=".65" /><circle cx="18.2" cy="11.3" r=".65" /><circle cx="20.2" cy="12.6" r=".65" /><circle cx="21.4" cy="14.6" r=".65" />
       </g>
     </>
   ),
