@@ -5,7 +5,7 @@ import { useGames } from "../lib/store";
 import GameSearch from "./GameSearch";
 import { useI18n } from "../lib/i18n";
 import { applyTheme, getTheme } from "../lib/theme";
-import { IconHeadset, IconSend } from "./Icons";
+import { IconArrow, IconGrid, IconHeadset, IconHome, IconReceipt, IconSend, IconStar } from "./Icons";
 
 const CHANNEL = "https://t.me/+CupXqM_28Bc4Njky";
 const SUPPORT = "https://t.me/faapaysupport";
@@ -74,6 +74,29 @@ export default function MobileMenu() {
             </div>
 
             {open && <GameSearch onPick={() => setOpen(false)} />}
+
+            <nav className="mmenu__nav">
+              <NavLink to="/" end className={({ isActive }) => `mmenu__link ${isActive && hash !== "#games" ? "is-active" : ""}`} tabIndex={open ? 0 : -1}>
+                <span className="mmenu__icon"><IconHome size={20} /></span>
+                {t("nav.home")}
+                <IconArrow size={16} />
+              </NavLink>
+              <Link to="/#games" className={`mmenu__link ${pathname === "/" && hash === "#games" ? "is-active" : ""}`} tabIndex={open ? 0 : -1}>
+                <span className="mmenu__icon"><IconGrid size={20} /></span>
+                {t("nav.catalog")}
+                <IconArrow size={16} />
+              </Link>
+              <NavLink to="/reviews" className={({ isActive }) => `mmenu__link ${isActive ? "is-active" : ""}`} tabIndex={open ? 0 : -1}>
+                <span className="mmenu__icon"><IconStar size={20} /></span>
+                {t("nav.reviews")}
+                <IconArrow size={16} />
+              </NavLink>
+              <NavLink to="/orders" className={() => `mmenu__link ${pathname === "/orders" || pathname.startsWith("/order/") ? "is-active" : ""}`} tabIndex={open ? 0 : -1}>
+                <span className="mmenu__icon"><IconReceipt size={20} /></span>
+                {t("nav.orders")}
+                <IconArrow size={16} />
+              </NavLink>
+            </nav>
 
             <h3 className="mmenu__label">{t("menu.games")}</h3>
             <div className="mmenu__games">
