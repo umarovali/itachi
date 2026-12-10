@@ -3,6 +3,9 @@ export const PAY_LINK =
 
 export const PAY_METHOD_ID = "payqr";
 
+/** Оплата из других стран (вкладки «Другие страны» и «Россия»). false — на сайте только оплата для Кыргызстана */
+export const FOREIGN_PAY_ENABLED = false;
+
 /**
  * Перевод из других стран на карту Visa MBank.
  * number — 16 цифр без пробелов; пока пусто, на сайте показывается заглушка.

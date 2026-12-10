@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { FOREIGN_CARD, PAY_LINK, PAY_METHOD_ID, RU_PHONE } from "../data/payment-methods";
+import { FOREIGN_CARD, FOREIGN_PAY_ENABLED, PAY_LINK, PAY_METHOD_ID, RU_PHONE } from "../data/payment-methods";
 import type { Order } from "../lib/api";
 import { PAY_CURRENCY, formatMoney, somToDisplay, type CurrencyCode } from "../lib/currency";
 import { useI18n } from "../lib/i18n";
@@ -15,6 +15,7 @@ const COUNTRY_CURRENCY: Partial<Record<ForeignCountry, CurrencyCode>> = { kz: "K
 
 /** Какой способ оплаты открыть сразу — по валюте, выбранной на сайте */
 export function defaultPay(currency: CurrencyCode): { tab: PayTab; country: ForeignCountry } {
+  if (!FOREIGN_PAY_ENABLED) return { tab: "kg", country: "kz" };
   if (currency === "KZT") return { tab: "foreign", country: "kz" };
   if (currency === "UZS") return { tab: "foreign", country: "uz" };
   if (currency === "RUB") return { tab: "ru", country: "kz" };
@@ -74,6 +75,7 @@ export default function PaymentOptions({ order, tab, country, onTab, onCountry }
 
   return (
     <div className="pay-options">
+      {FOREIGN_PAY_ENABLED && (
       <div className="pay-tabs" role="tablist" aria-label={t("fp.method")}>
         <button type="button" role="tab" aria-selected={tab === "kg"} className={`pay-tab ${tab === "kg" ? "pay-tab--active" : ""}`} onClick={() => onTab("kg")}>
           <Flag country="kg" size={20} />
@@ -92,6 +94,7 @@ export default function PaymentOptions({ order, tab, country, onTab, onCountry }
           <span>{t("fp.tabRu")}</span>
         </button>
       </div>
+      )}
 
       {tab === "kg" && (
         <div className="pay-panel pay-panel--kg">
