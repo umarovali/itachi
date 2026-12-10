@@ -51,6 +51,8 @@ const PRODUCTS: DonixProduct[] = [
   { sku: "steam-5-usd", name: "Steam 5$", usd: 5.41, game: "Steam" },
   { sku: "steam-10-usd", name: "Steam 10$", usd: 10.81, game: "Steam" },
   { sku: "telegram-premium-3m", name: "Telegram Premium 3 мес.", usd: 13.52, game: "Telegram" },
+  { sku: "telegram-premium-6m", name: "Telegram Premium 6 мес.", usd: 18.16, game: "Telegram" },
+  { sku: "telegram-premium-12m", name: "Telegram Premium 12 мес.", usd: 32.34, game: "Telegram" },
   { sku: "telegram-stars-base", name: "Telegram Stars", usd: 0.017156, game: "Telegram", unit: { min: 50, max: 10000 } },
 ];
 

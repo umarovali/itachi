@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 import { CurrencyArt, TicketArt, type TicketKind } from "../components/CurrencyArt";
 import { LordsDiamonds, LordsPass } from "../components/LordsArt";
+import { TelegramPremiumArt, TelegramStarsArt } from "../components/TelegramArt";
 import { PubgVoucherArt } from "../components/PubgVoucherArt";
 import type { Product } from "./api";
-import { tr } from "./i18n";
 
 export interface ProductArt {
   /** содержимое плитки над названием */
@@ -44,11 +44,6 @@ function labelOf(game: string, p: Product): ReactNode {
     const usd = /(\d+)\s*\$/.exec(p.name)?.[1];
     return usd ? <><b>{usd}</b><small>Steam</small></> : null;
   }
-  if (game === "telegram") {
-    if (p.type === "stars") return <><b>★</b><small>Stars</small></>;
-    const months = /(\d+)/.exec(p.name)?.[1];
-    return months ? <><b>{months}</b><small>{tr("unit.months")} · Premium</small></> : null;
-  }
   return null;
 }
 
@@ -61,6 +56,11 @@ export function makeProductArt(game: string, products: Product[]): (p: Product) 
   );
   const photos = PACK_PHOTOS[game];
   return (p) => {
+    if (game === "telegram") {
+      if (p.type === "stars") return { tile: <TelegramStarsArt /> };
+      const months = Number(/(\d+)/.exec(p.name)?.[1]);
+      if (months) return { tile: <TelegramPremiumArt months={months} /> };
+    }
     const label = labelOf(game, p);
     if (label) return { tile: <span className={`tile-art__label tile-art__label--${game}`}>{label}</span> };
     if (game === "lords-mobile") {

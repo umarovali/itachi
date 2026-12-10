@@ -233,6 +233,7 @@ export const ru: Record<string, string> = {
   "qty.invalid": "Укажи количество от {min} до {max}",
   "player.accepted": "Данные приняты. Проверь, что они введены верно — имя аккаунта здесь не показывается.",
   "price.from": "от {p}",
+  "unit.month": "месяц|месяца|месяцев",
   "unit.months": "мес.",
   "nav.orders": "Заказы",
   "orders.eyebrow": "История покупок",

@@ -3,7 +3,7 @@ import { currentLocale, tr } from "./i18n";
 // Названия товаров приходят из каталога Donix на смеси языков («110 💎», «60 кристаллов», «Weekly Voucher»).
 // Здесь они приводятся к языку сайта: количество + единица с правильным окончанием, известные наборы — по словарю.
 
-type Unit = "diamond" | "crystal";
+type Unit = "diamond" | "crystal" | "month";
 
 /** Слово-единица с правильной формой для числа n: «1 алмаз», «3 алмаза», «5 алмазов» */
 export function unitWord(unit: Unit, n: number): string {

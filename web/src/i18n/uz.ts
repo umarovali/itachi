@@ -249,6 +249,7 @@ export const uz: Record<string, string> = {
   "qty.invalid": "Miqdorni {min} dan {max} gacha kiriting",
   "player.accepted": "Ma'lumotlar qabul qilindi. To'g'ri kiritilganini tekshiring — akkaunt nomi bu yerda ko'rsatilmaydi.",
   "price.from": "{p} dan",
+  "unit.month": "oy",
   "unit.months": "oy",
   "Пропуска": "Propusklar",
   "Пополнение кошелька": "Hamyonni to'ldirish",

@@ -249,6 +249,7 @@ export const en: Record<string, string> = {
   "qty.invalid": "Enter a quantity from {min} to {max}",
   "player.accepted": "Details accepted. Double-check them — the account name isn't shown here.",
   "price.from": "from {p}",
+  "unit.month": "month|months",
   "unit.months": "mo.",
   "Пропуска": "Passes",
   "Пополнение кошелька": "Wallet top-up",
