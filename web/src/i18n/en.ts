@@ -46,6 +46,8 @@ export const en: Record<string, string> = {
   "home.rv.title": "Customer reviews",
   "home.rv.all": "All reviews",
   "home.rv.loading": "Loading reviews…",
+  "home.rv.prev": "Previous review",
+  "home.rv.next": "Next review",
   "feat.1": "Instant\ndelivery",
   "feat.2": "Security\nguarantee",
   "feat.3": "24/7\nsupport",

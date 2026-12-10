@@ -46,6 +46,8 @@ export const uz: Record<string, string> = {
   "home.rv.title": "Xaridorlar sharhlari",
   "home.rv.all": "Barcha sharhlar",
   "home.rv.loading": "Sharhlar yuklanmoqda…",
+  "home.rv.prev": "Oldingi sharh",
+  "home.rv.next": "Keyingi sharh",
   "feat.1": "Tezkor\nyetkazish",
   "feat.2": "Xavfsizlik\nkafolati",
   "feat.3": "24/7\nyordam",

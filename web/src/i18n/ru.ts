@@ -46,6 +46,8 @@ export const ru: Record<string, string> = {
   "home.rv.title": "Отзывы покупателей",
   "home.rv.all": "Все отзывы",
   "home.rv.loading": "Загружаем отзывы…",
+  "home.rv.prev": "Предыдущий отзыв",
+  "home.rv.next": "Следующий отзыв",
   "feat.1": "Мгновенная\nдоставка",
   "feat.2": "Гарантия\nбезопасности",
   "feat.3": "Круглосуточная\nподдержка",

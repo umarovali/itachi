@@ -46,6 +46,8 @@ export const kk: Record<string, string> = {
   "home.rv.title": "Сатып алушылардың пікірлері",
   "home.rv.all": "Барлық пікірлер",
   "home.rv.loading": "Пікірлер жүктелуде…",
+  "home.rv.prev": "Алдыңғы пікір",
+  "home.rv.next": "Келесі пікір",
   "feat.1": "Лезде\nжеткізу",
   "feat.2": "Қауіпсіздік\nкепілдігі",
   "feat.3": "24/7\nқолдау",
