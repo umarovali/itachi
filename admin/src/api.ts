@@ -111,6 +111,32 @@ export interface Summary {
   counts: Partial<Record<RawStatus, number>>;
 }
 
+export interface AnalyticsTotals {
+  orders: number;
+  revenue: number;
+  profit: number;
+  costKgs: number;
+  discount: number;
+  avgCheck: number;
+}
+
+export interface AnalyticsRow {
+  orders: number;
+  revenue: number;
+  profit: number;
+}
+
+export interface Analytics {
+  kgsPerUsd: number;
+  totals: AnalyticsTotals;
+  previous: AnalyticsTotals | null;
+  series: (AnalyticsRow & { bucket: string })[];
+  games: (AnalyticsRow & { game: string })[];
+  products: (AnalyticsRow & { sku: string; game: string; name: string })[];
+  outcomes: Partial<Record<RawStatus, number>>;
+  promos: { code: string; orders: number; discount: number }[];
+}
+
 export class ApiError extends Error {
   readonly status: number;
   constructor(message: string, status: number) {
@@ -142,6 +168,12 @@ export const api = {
   loginPoll: (requestId: string) => request<{ status: "pending" | "approved" | "rejected" | "expired" }>("/auth/poll", { requestId }),
   logout: () => request<{ ok: true }>("/auth/logout", {}),
   summary: () => request<Summary>("/summary"),
+  analytics: (p: { from: string | null; to: string | null }) => {
+    const q = new URLSearchParams({ tz: String(-new Date().getTimezoneOffset()) });
+    if (p.from) q.set("from", p.from);
+    if (p.to) q.set("to", p.to);
+    return request<Analytics>(`/analytics?${q}`);
+  },
   orders: (status: string, q: string) => request<AdminOrder[]>(`/orders?status=${encodeURIComponent(status)}&q=${encodeURIComponent(q)}`),
   action: (id: string, action: "confirm" | "reject" | "retry" | "refund") => request<AdminOrder>(`/orders/${encodeURIComponent(id)}/${action}`, {}),
   promos: () => request<Promo[]>("/promos"),

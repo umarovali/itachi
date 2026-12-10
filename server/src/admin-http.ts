@@ -1,6 +1,7 @@
 import { createReadStream, existsSync } from "node:fs";
 import express, { type NextFunction, type Request, type Response, type Router } from "express";
 import type { Admin } from "./admins.ts";
+import { analytics } from "./analytics.ts";
 import { destroySession, pollLogin, SESSION_COOKIE, SESSION_DAYS, sessionAdmin, startLogin } from "./auth.ts";
 import { getBotUsername } from "./bot.ts";
 import { adminProducts, getMarkupPercent, setMarkupPercent, setPriceOverride, setSale } from "./catalog.ts";
@@ -125,6 +126,21 @@ export function adminRouter(): Router {
       });
     }),
   );
+
+  r.get("/analytics", (req, res) => {
+    const iso = (v: unknown) => {
+      if (typeof v !== "string" || !v) return null;
+      const t = Date.parse(v);
+      if (!Number.isFinite(t)) throw new UserError("Неверная дата");
+      return new Date(t).toISOString();
+    };
+    const from = iso(req.query.from);
+    const to = iso(req.query.to);
+    if (from && to && from >= to) throw new UserError("Начало периода должно быть раньше конца");
+    const tz = Number(req.query.tz ?? 0);
+    const tzMinutes = Number.isFinite(tz) && Math.abs(tz) <= 14 * 60 ? Math.trunc(tz) : 0;
+    res.json(analytics({ from, to, tzMinutes }));
+  });
 
   r.post("/markup", (req, res) => {
     const v = Number(String(req.body?.percent ?? "").replace(",", "."));
