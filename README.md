@@ -8,6 +8,7 @@ web/     сайт (React + TypeScript + Vite)
 admin/   админка (React + TypeScript + Vite)
 server/  API (Node.js + TypeScript, SQLite): Donix, вебхуки, курсы, Telegram-бот, вход в админку
 deploy/  файлы для VPS: systemd, nginx, бэкап, обновление
+relay/   мост к Telegram на Netlify (только пересылка, без страниц)
 ```
 
 ## Запуск
@@ -145,16 +146,17 @@ bash /opt/faapay/app/deploy/update.sh
 (без простоя), удаляет `node_modules` фронтов, чтобы не занимать диск, и перезапускает API. В конце печатает
 свободное место на диске. Если поменялся `deploy/nginx-faapay.conf` — скопировать его заново и `nginx -t && systemctl reload nginx`.
 
-### Telegram (мост через Cloudflare)
+### Telegram (мост через Netlify)
 
-С серверов Jino Telegram недоступен (ETIMEDOUT), поэтому бот ходит в Telegram через бесплатный Cloudflare Worker
-`deploy/telegram-relay.worker.js`. Через него же Telegram забирает чеки (`/api/tg-file/...` → сайт).
+С серверов Jino Telegram и Cloudflare Workers недоступны (таймаут), а Netlify доступен. Поэтому бот ходит в Telegram
+через Netlify-проект из папки `relay/`: там нет страниц, только пересылка `/<TG_RELAY_PATH>/*` → `api.telegram.org`
+и `/api/tg-file/*` → сайт (по этим ссылкам Telegram забирает чеки).
 
-1. dash.cloudflare.com → Workers & Pages → Create → Worker (Start with Hello World) → имя `faapay-tg` → Deploy.
-2. Edit code → заменить всё содержимым `deploy/telegram-relay.worker.js` → Deploy.
-3. Settings → Variables and Secrets → Add: `RELAY_PATH` (тип Secret) — случайная строка
-   (`openssl rand -hex 16` на сервере), не короче 16 символов.
-4. В `server/.env`: `TELEGRAM_API_BASE=https://faapay-tg.<аккаунт>.workers.dev/<RELAY_PATH>` и `systemctl restart faapay-api`.
+1. Netlify → проект (сейчас `faapay-admin`) → Project configuration → Build & deploy → Base directory: `relay`.
+2. Environment variables: `TG_RELAY_PATH` — случайная строка не короче 16 символов (латиница, цифры, `_`, `-`).
+   Необязательно: `SITE_ORIGIN` (по умолчанию `https://admin.faapay.shop`).
+3. Deploys → Trigger deploy. Без `TG_RELAY_PATH` сборка падает — так и задумано.
+4. В `server/.env`: `TELEGRAM_API_BASE=https://<проект>.netlify.app/<TG_RELAY_PATH>` и `systemctl restart faapay-api`.
 
 Без `TELEGRAM_API_BASE` бот ходит прямо в `api.telegram.org`.
 
