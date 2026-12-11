@@ -25,6 +25,6 @@ export const config = {
 
   defaultMarkupPercent: num("MARKUP_PERCENT", 10),
   orderTtlMinutes: num("ORDER_TTL_MINUTES", 30),
-  dbPath: str("DB_PATH", "data/itachi.db"),
+  dbPath: str("DB_PATH", "data/faapay.db"),
   trustProxy: ((v: string): boolean | number | string => (v === "true" ? true : /^\d+$/.test(v) ? Number(v) : v))(str("TRUST_PROXY", "loopback")),
 };

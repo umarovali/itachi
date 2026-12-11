@@ -66,7 +66,7 @@ export function detectCurrency(): CurrencyCode {
   return DEFAULT_CURRENCY;
 }
 
-const STORAGE_KEY = "itachi.currency";
+const STORAGE_KEY = "faapay.currency";
 
 export function loadSavedCurrency(): CurrencyCode | null {
   try {

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 BASE=https://nodejs.org/dist/latest-v24.x
-DIR=/opt/itachi/node
+DIR=/opt/faapay/node
 TMP=$(mktemp -d)
 cd "$TMP"
 curl -fsSL "$BASE/SHASUMS256.txt" -o SHASUMS256.txt

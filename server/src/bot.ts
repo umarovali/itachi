@@ -200,7 +200,7 @@ async function handleCommand(chatId: number, fromId: number, text: string): Prom
     case "/start":
     case "/help": {
       const role = superadmin ? "👑 Вы — суперадмин." : "🛡 Вы — админ.";
-      await sendMessage(chatId, `Привет! Это бот Itachi Store. ${role}\n${config.donix.mock ? "⚠️ Donix в <b>тестовом</b> режиме.\n" : ""}\n${HELP}${superadmin ? SUPER_HELP : ""}`);
+      await sendMessage(chatId, `Привет! Это бот FaaPay. ${role}\n${config.donix.mock ? "⚠️ Donix в <b>тестовом</b> режиме.\n" : ""}\n${HELP}${superadmin ? SUPER_HELP : ""}`);
       return;
     }
     case "/admins": {
@@ -217,7 +217,7 @@ async function handleCommand(chatId: number, fromId: number, text: string): Prom
       if (!Number.isSafeInteger(id) || id <= 0) return void (await sendMessage(chatId, "Пример: /addadmin 123456789 Айбек\nID человек узнает, написав боту /start."));
       const r = addAdmin(fromId, id, args.slice(1).join(" ") || null);
       await sendMessage(chatId, r === "ok" ? `✅ Админ <code>${id}</code> добавлен.` : r === "exists" ? "Этот человек уже админ." : "Нет прав.");
-      if (r === "ok") await sendMessage(id, `🛡 Вас назначили админом Itachi Store.\n\n${HELP}`).catch(() => {});
+      if (r === "ok") await sendMessage(id, `🛡 Вас назначили админом FaaPay.\n\n${HELP}`).catch(() => {});
       return;
     }
     case "/deladmin": {
@@ -228,7 +228,7 @@ async function handleCommand(chatId: number, fromId: number, text: string): Prom
       await sendMessage(chatId, msg[r]);
       if (r === "ok") {
         destroySessionsOf(id);
-        await sendMessage(id, "Вы больше не админ Itachi Store.").catch(() => {});
+        await sendMessage(id, "Вы больше не админ FaaPay.").catch(() => {});
       }
       return;
     }
@@ -304,7 +304,7 @@ async function handleCommand(chatId: number, fromId: number, text: string): Prom
       return;
     }
     case "/promo": {
-      const usage = "Пример: /promo ITACHI5 5 100 — 5% скидки, 100 использований (лимит можно не указывать)";
+      const usage = "Пример: /promo FAAPAY5 5 100 — 5% скидки, 100 использований (лимит можно не указывать)";
       if (!args[0] || !args[1]) return void (await sendMessage(chatId, usage));
       try {
         const p = savePromo({ code: args[0], percent: Number(args[1].replace(",", ".")), maxUses: args[2] ? Number(args[2]) : null });
@@ -348,7 +348,7 @@ async function handleCallback(q: NonNullable<TgUpdate["callback_query"]>): Promi
     await answerCallback(q.id, r === "ok" ? "Админ добавлен" : r === "exists" ? "Уже админ" : "Только суперадмин", r !== "ok");
     if (r === "ok") {
       if (q.message) await editMessage(q.message.chat.id, q.message.message_id, `✅ ${esc(name)} (<code>${tgId}</code>) теперь админ.`);
-      await sendMessage(Number(tgId), `🛡 Вас назначили админом Itachi Store.\n\n${HELP}`).catch(() => {});
+      await sendMessage(Number(tgId), `🛡 Вас назначили админом FaaPay.\n\n${HELP}`).catch(() => {});
     }
     return;
   }
@@ -392,12 +392,12 @@ async function handleStranger(msg: NonNullable<TgUpdate["message"]>): Promise<vo
 
   if (cmd.toLowerCase() === "/claim") {
     const r = claimSuperadmin(from.id, name, code);
-    if (r === "ok") return void (await sendMessage(msg.chat.id, `👑 Готово! Вы — суперадмин Itachi Store.\n\n${HELP}${SUPER_HELP}`));
+    if (r === "ok") return void (await sendMessage(msg.chat.id, `👑 Готово! Вы — суперадмин FaaPay.\n\n${HELP}${SUPER_HELP}`));
     await sendMessage(msg.chat.id, r === "taken" ? "Суперадмин уже назначен." : "Неверный код.");
     return;
   }
 
-  await sendMessage(msg.chat.id, `Это служебный бот Itachi Store.\nВаш Telegram ID: <code>${from.id}</code>\nПередайте его владельцу магазина, чтобы получить доступ.`);
+  await sendMessage(msg.chat.id, `Это служебный бот FaaPay.\nВаш Telegram ID: <code>${from.id}</code>\nПередайте его владельцу магазина, чтобы получить доступ.`);
   const boss = getSuperadmin();
   if (boss && !announced.has(from.id)) {
     announced.add(from.id);
@@ -417,7 +417,7 @@ async function handleLoginStart(msg: NonNullable<TgUpdate["message"]>, code: str
   await sendMessage(
     msg.chat.id,
     [
-      "🔐 <b>Вход в админку Itachi Store</b>",
+      "🔐 <b>Вход в админку FaaPay</b>",
       `IP: <code>${esc(req.ip)}</code>`,
       `Браузер: ${esc(req.userAgent.slice(0, 120))}`,
       "",

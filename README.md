@@ -1,4 +1,4 @@
-# Itachi Store
+# FaaPay
 
 Сайт пополнения игр. Товары выполняет Donix (партнёрский API), оплату покупатель переводит через свой банк (ссылка payqr.kg)
 (O!Bank / Элкарт, всегда в сомах), админ подтверждает оплату кнопкой в Telegram-боте.
@@ -92,16 +92,16 @@ https://faapay.shop/api/…   server/ → 127.0.0.1:3100
 ### 2. Сервер (по SSH, от root)
 
 На сервере уже работают другие проекты (системная Node 22, nginx, pm2), их не трогаем.
-Для FaaPay ставится отдельная Node 24 в `/opt/itachi/node`. API слушает порт 3100.
+Для FaaPay ставится отдельная Node 24 в `/opt/faapay/node`. API слушает порт 3100.
 
 Первая установка:
 
 ```bash
-useradd --system --create-home --home-dir /opt/itachi --shell /usr/sbin/nologin itachi
-sudo -u itachi git clone https://github.com/umarovali/itachi.git /opt/itachi/app
-bash /opt/itachi/app/deploy/install-node.sh
-sudo -u itachi cp /opt/itachi/app/server/.env.example /opt/itachi/app/server/.env
-nano /opt/itachi/app/server/.env
+useradd --system --create-home --home-dir /opt/faapay --shell /usr/sbin/nologin faapay
+sudo -u faapay git clone https://github.com/umarovali/itachi.git /opt/faapay/app
+bash /opt/faapay/app/deploy/install-node.sh
+sudo -u faapay cp /opt/faapay/app/server/.env.example /opt/faapay/app/server/.env
+nano /opt/faapay/app/server/.env
 ```
 
 В `.env` на сервере:
@@ -117,11 +117,11 @@ SUPERADMIN_TG_ID=...
 ```
 
 ```bash
-cp /opt/itachi/app/deploy/itachi-api.service /etc/systemd/system/
-systemctl daemon-reload && systemctl enable itachi-api
-bash /opt/itachi/app/deploy/update.sh        # соберёт сайт и админку, запустит API
+cp /opt/faapay/app/deploy/faapay-api.service /etc/systemd/system/
+systemctl daemon-reload && systemctl enable faapay-api
+bash /opt/faapay/app/deploy/update.sh        # соберёт сайт и админку, запустит API
 
-cp /opt/itachi/app/deploy/nginx-faapay.conf /etc/nginx/conf.d/faapay.conf
+cp /opt/faapay/app/deploy/nginx-faapay.conf /etc/nginx/conf.d/faapay.conf
 nginx -t && systemctl reload nginx
 curl https://faapay.shop/api/health
 ```
@@ -130,15 +130,15 @@ curl https://faapay.shop/api/health
 
 ```bash
 sed -i 's/^#\?SystemMaxUse=.*/SystemMaxUse=100M/' /etc/systemd/journald.conf && systemctl restart systemd-journald
-(crontab -l 2>/dev/null; echo "30 3 * * * /opt/itachi/node/bin/node /opt/itachi/app/deploy/backup.mjs >> /var/log/itachi-backup.log 2>&1") | crontab -
+(crontab -l 2>/dev/null; echo "30 3 * * * /opt/faapay/node/bin/node /opt/faapay/app/deploy/backup.mjs >> /var/log/faapay-backup.log 2>&1") | crontab -
 ```
 
-Бэкапы лежат на том же диске — время от времени скачивайте `/opt/itachi/backups/` к себе.
+Бэкапы лежат на том же диске — время от времени скачивайте `/opt/faapay/backups/` к себе.
 
 ### Обновление после `git push`
 
 ```bash
-bash /opt/itachi/app/deploy/update.sh
+bash /opt/faapay/app/deploy/update.sh
 ```
 
 Скрипт забирает код, обновляет зависимости сервера, собирает `web` и `admin`, подменяет файлы в `/var/www/faapay`

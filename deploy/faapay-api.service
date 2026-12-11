@@ -1,0 +1,20 @@
+[Unit]
+Description=FaaPay API
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=faapay
+WorkingDirectory=/opt/faapay/app/server
+ExecStart=/opt/faapay/node/bin/node --env-file-if-exists=.env src/index.ts
+Restart=always
+RestartSec=5
+Environment=NODE_ENV=production
+Environment=TZ=Asia/Bishkek
+MemoryMax=600M
+LogsDirectory=faapay
+StandardOutput=append:/var/log/faapay/api.log
+StandardError=append:/var/log/faapay/api.log
+
+[Install]
+WantedBy=multi-user.target

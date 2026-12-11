@@ -12,7 +12,7 @@ db.exec(`
   );
 `);
 
-export const SESSION_COOKIE = "itachi_admin";
+export const SESSION_COOKIE = "faapay_admin";
 export const SESSION_DAYS = 7;
 const LOGIN_TTL_MS = 5 * 60_000;
 

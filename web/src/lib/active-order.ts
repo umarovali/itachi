@@ -1,6 +1,6 @@
 import type { Order } from "./api";
 
-const KEY = "itachi.activeOrder";
+const KEY = "faapay.activeOrder";
 
 export function saveActiveOrder(game: string, id: string): void {
   try {
