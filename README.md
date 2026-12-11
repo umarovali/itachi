@@ -145,11 +145,18 @@ bash /opt/faapay/app/deploy/update.sh
 (без простоя), удаляет `node_modules` фронтов, чтобы не занимать диск, и перезапускает API. В конце печатает
 свободное место на диске. Если поменялся `deploy/nginx-faapay.conf` — скопировать его заново и `nginx -t && systemctl reload nginx`.
 
-### Telegram
+### Telegram (мост через Cloudflare)
 
-Без `TELEGRAM_API_BASE` бот ходит прямо в `api.telegram.org`. Проверка с VPS: `curl -m 10 https://api.telegram.org`.
-Если Telegram с сервера недоступен, бот работать не будет: в `TELEGRAM_API_BASE` нужно указать адрес
-прокси до Telegram, который работает вне этого сервера.
+С серверов Jino Telegram недоступен (ETIMEDOUT), поэтому бот ходит в Telegram через бесплатный Cloudflare Worker
+`deploy/telegram-relay.worker.js`. Через него же Telegram забирает чеки (`/api/tg-file/...` → сайт).
+
+1. dash.cloudflare.com → Workers & Pages → Create → Worker (Start with Hello World) → имя `faapay-tg` → Deploy.
+2. Edit code → заменить всё содержимым `deploy/telegram-relay.worker.js` → Deploy.
+3. Settings → Variables and Secrets → Add: `RELAY_PATH` (тип Secret) — случайная строка
+   (`openssl rand -hex 16` на сервере), не короче 16 символов.
+4. В `server/.env`: `TELEGRAM_API_BASE=https://faapay-tg.<аккаунт>.workers.dev/<RELAY_PATH>` и `systemctl restart faapay-api`.
+
+Без `TELEGRAM_API_BASE` бот ходит прямо в `api.telegram.org`.
 
 ### После запуска
 
