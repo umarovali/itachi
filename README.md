@@ -73,31 +73,33 @@ UID, оканчивающийся на `0`, имитирует ошибку Doni
 
 ## Деплой
 
+Всё живёт на одном VPS Jino (Ubuntu), nginx раздаёт собранные фронты и проксирует `/api` на сервер:
+
 ```
-https://faapay-shop.netlify.app   web/    → Netlify
-https://faapay-admin.netlify.app  admin/  → Netlify
-https://itachi-api.bilimnuru.com  server/ → VPS Jino (Ubuntu)
+https://faapay.shop         web/    → /var/www/faapay/web    (www.faapay.shop → сюда же)
+https://admin.faapay.shop   admin/  → /var/www/faapay/admin
+https://faapay.shop/api/…   server/ → 127.0.0.1:3100
 ```
 
-Фронты ходят на `/api/...` у себя же, а Netlify проксирует это на API (файл `_redirects` создаётся при сборке
-из переменной `API_ORIGIN`). Поэтому не нужен CORS, и куки админки работают как на одном домене.
+Фронты ходят на `/api/...` у себя же, поэтому не нужен CORS и куки админки работают как на одном домене.
 
-### 1. Поддомен (панель Jino → домен bilimnuru.com)
+### 1. Домен (панель Jino → faapay.shop)
 
-«Поддомены» → «Добавить поддомен» → `itachi-api`, привязка **VPS**. DNS уже покрыт записью `*.bilimnuru.com`.
-HTTPS делает прокси Jino: сертификат для поддомена он выпускает сам за 5–10 минут. На VPS приходит
-обычный HTTP на порт 80, поэтому certbot на сервере не нужен.
+Привязать к **VPS** сам домен `faapay.shop` и поддомены `www` и `admin` (вкладка «Поддомены» → «Добавить
+поддомен», привязка VPS). DNS-записи Jino ставит сам. HTTPS делает прокси Jino: сертификаты выпускаются
+сами за 5–10 минут, на VPS приходит обычный HTTP на порт 80, certbot не нужен.
 
 ### 2. Сервер (по SSH, от root)
 
 На сервере уже работают другие проекты (системная Node 22, nginx, pm2), их не трогаем.
-Для Itachi ставится отдельная Node 24 в `/opt/itachi/node`. API слушает порт 3100.
+Для FaaPay ставится отдельная Node 24 в `/opt/itachi/node`. API слушает порт 3100.
+
+Первая установка:
 
 ```bash
 useradd --system --create-home --home-dir /opt/itachi --shell /usr/sbin/nologin itachi
 sudo -u itachi git clone https://github.com/umarovali/itachi.git /opt/itachi/app
 bash /opt/itachi/app/deploy/install-node.sh
-sudo -u itachi env PATH=/opt/itachi/node/bin:$PATH npm --prefix /opt/itachi/app/server ci --omit=dev
 sudo -u itachi cp /opt/itachi/app/server/.env.example /opt/itachi/app/server/.env
 nano /opt/itachi/app/server/.env
 ```
@@ -106,7 +108,7 @@ nano /opt/itachi/app/server/.env
 
 ```
 PORT=3100
-PUBLIC_SITE_URL=https://faapay-shop.netlify.app
+PUBLIC_SITE_URL=https://faapay.shop
 TRUST_PROXY=2
 TELEGRAM_BOT_TOKEN=...
 DONIX_API_KEY=...
@@ -116,12 +118,12 @@ SUPERADMIN_TG_ID=...
 
 ```bash
 cp /opt/itachi/app/deploy/itachi-api.service /etc/systemd/system/
-systemctl daemon-reload && systemctl enable --now itachi-api
-journalctl -u itachi-api -f          # логи, здесь же /claim КОД
+systemctl daemon-reload && systemctl enable itachi-api
+bash /opt/itachi/app/deploy/update.sh        # соберёт сайт и админку, запустит API
 
-cp /opt/itachi/app/deploy/nginx-itachi-api.conf /etc/nginx/conf.d/itachi-api.conf
+cp /opt/itachi/app/deploy/nginx-faapay.conf /etc/nginx/conf.d/faapay.conf
 nginx -t && systemctl reload nginx
-curl https://itachi-api.bilimnuru.com/api/health
+curl https://faapay.shop/api/health
 ```
 
 Диск маленький — ограничить логи и включить ежедневный бэкап базы (хранятся 7 последних):
@@ -132,30 +134,25 @@ sed -i 's/^#\?SystemMaxUse=.*/SystemMaxUse=100M/' /etc/systemd/journald.conf && 
 ```
 
 Бэкапы лежат на том же диске — время от времени скачивайте `/opt/itachi/backups/` к себе.
-Перенести локальную базу: остановить сервис, загрузить `itachi.db` в `/opt/itachi/app/server/data/`
-(владелец `itachi`), запустить.
 
-Обновление после `git push`: `bash /opt/itachi/app/deploy/update.sh`.
+### Обновление после `git push`
 
-### 3. Netlify (два сайта из одного репозитория)
+```bash
+bash /opt/itachi/app/deploy/update.sh
+```
 
-Add new site → Import from Git → этот репозиторий:
+Скрипт забирает код, обновляет зависимости сервера, собирает `web` и `admin`, подменяет файлы в `/var/www/faapay`
+(без простоя), удаляет `node_modules` фронтов, чтобы не занимать диск, и перезапускает API. В конце печатает
+свободное место на диске. Если поменялся `deploy/nginx-faapay.conf` — скопировать его заново и `nginx -t && systemctl reload nginx`.
 
-| Project name | Base directory | Переменные окружения |
-|---|---|---|
-| `faapay-shop` | `web` | `API_ORIGIN=https://itachi-api.bilimnuru.com` |
-| `faapay-admin` | `admin` | `API_ORIGIN=https://itachi-api.bilimnuru.com` |
+### Telegram
 
-Остальное Netlify возьмёт из `netlify.toml`. Без `API_ORIGIN` сборка на Netlify падает с ошибкой — так и задумано.
+Без `TELEGRAM_API_BASE` бот ходит прямо в `api.telegram.org`. Проверка с VPS: `curl -m 10 https://api.telegram.org`.
+Если Telegram с сервера недоступен, бот работать не будет: в `TELEGRAM_API_BASE` нужно указать адрес
+прокси до Telegram, который работает вне этого сервера.
 
-### Telegram с сервера Jino заблокирован
+### После запуска
 
-Бот ходит в Telegram через Netlify: в проекте `faapay-admin` задана переменная `TG_RELAY_PATH` (секретный путь,
-не короче 16 символов), а на сервере в `.env` — `TELEGRAM_API_BASE=https://faapay-admin.netlify.app/<TG_RELAY_PATH>`.
-Без `TELEGRAM_API_BASE` бот ходит напрямую в api.telegram.org.
-
-### 4. После запуска
-
-- В кабинете Donix вебхук: `https://itachi-api.bilimnuru.com/api/webhooks/donix`.
-- Проверить, что в логах при входе в админку виден ваш настоящий IP, а не IP Netlify
-  (от этого зависят лимиты запросов). Если виден IP Netlify — написать, поправим `TRUST_PROXY`.
+- В кабинете Donix вебхук: `https://faapay.shop/api/webhooks/donix`.
+- Проверить, что в логах при входе в админку виден ваш настоящий IP, а не IP прокси Jino
+  (от этого зависят лимиты запросов). Если виден чужой IP — поправить `TRUST_PROXY`.
