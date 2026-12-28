@@ -32,10 +32,14 @@ const photo = (src: string) => <img className="tile-art__photo" src={src} alt=""
 
 function ticketKind(p: Product): TicketKind {
   const id = `${p.sku} ${p.name}`.toLowerCase();
-  if (id.includes("lite")) return "lite";
+  if (/\blite\b/.test(id)) return "lite";
   if (id.includes("welkin")) return "welkin";
-  if (id.includes("month")) return "month";
-  if (id.includes("pass") || id.includes("pack")) return "pass";
+  if (id.includes("month") || id.includes("inter-knot")) return "month";
+  if (id.includes("vip")) return "vip";
+  if (id.includes("week")) return "week";
+  if (id.includes("pass")) return "pass";
+  if (id.includes("premium")) return "premium";
+  if (id.includes("pack")) return "pack";
   return "week";
 }
 
@@ -79,6 +83,6 @@ export function makeProductArt(game: string, products: Product[]): (p: Product) 
       return { tile: <TicketArt game={game} kind={ticketKind(p)} /> };
     }
     if (photos) return { tile: cutout(game, photos[Math.min(photos.length, level) - 1]!) };
-    return { tile: <CurrencyArt game={game} level={level} /> };
+    return { tile: <CurrencyArt game={game} type={p.type} level={level} /> };
   };
 }

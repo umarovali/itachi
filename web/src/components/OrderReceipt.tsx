@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { findGame } from "../data/games";
+import { fieldText, findGame } from "../data/games";
 import { api, type Order, type OrderStatus } from "../lib/api";
 import { PAY_CURRENCY, formatMoney } from "../lib/currency";
 import { trText, useI18n } from "../lib/i18n";
@@ -78,7 +78,7 @@ export default function OrderReceipt({ order: initial, onNew }: Props) {
         {(game?.fields ?? []).map((f) => (
           <div key={f.key}>
             <dt>{trText(f.label)}</dt>
-            <dd className="order-done__mono">{order.fields[f.key]}</dd>
+            <dd className="order-done__mono">{fieldText(f, order.fields[f.key])}</dd>
           </div>
         ))}
         {order.nickname && (

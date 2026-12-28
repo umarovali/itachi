@@ -57,14 +57,16 @@ npm run dev                  # сервер (3000) + сайт (http://localhost:
 Пока нет `DONIX_API_KEY`: тестовый каталог, тестовый баланс 50 $, заказы «выполняются» через 5 секунд.
 UID, оканчивающийся на `0`, имитирует ошибку Donix (`failed`).
 
-## Подключение настоящего Donix — проверить по документации в кабинете
+## Donix API
 
-Формат запросов взят с публичной страницы donix.org/api, в ней нет всех деталей. Когда будет доступ:
+Документация: https://partner.donix.org/developer/docs
 
-- базовый адрес API → `DONIX_BASE_URL`;
-- поля запроса `/validate` и `/order` (сейчас отправляем `sku`, `uid`, `server`/`zone`, `external_id`) —
-  `server/src/donix.ts`;
-- как называются SKU игр в `/products` — префиксы в `server/src/games.ts`;
+- запросы к Donix — `server/src/donix.ts`; в `/validate` и `/order` уходят `sku`, `uid`, `external_id` и `server`,
+  если у товара в `/products` есть поле `server`;
+- товары с `orderable: false` (выдача кодом, своя сумма) в каталог не попадают;
+- если Donix начал требовать сервер у игры, где у нас нет такого поля, её товары скрываются, а в логе будет предупреждение;
+- новая игра: `server/src/games.ts` (slug, название или префикс SKU, поля), тип товара в `server/src/catalog.ts`,
+  `web/src/data/games.ts`, переводы в `web/src/i18n/`, название в `admin/src/api.ts`;
 - адрес вебхука для кабинета: `https://ВАШ-ДОМЕН/api/webhooks/donix` (работает только на сервере с доменом, не локально).
 
 ## Команды бота

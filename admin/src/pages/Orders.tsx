@@ -20,6 +20,10 @@ const STATUS: Record<RawStatus, { label: string; tone: "wait" | "warn" | "ok" | 
 const DONIX_ERRORS: Record<string, string> = {
   insufficient_balance: "На балансе Donix не хватает денег — пополни и нажми «Повторить».",
   invalid_uid: "Donix не принял ID игрока.",
+  invalid_id: "Donix не нашёл такой аккаунт.",
+  server_required: "Donix требует сервер, а в заказе его нет.",
+  invalid_server: "Donix не принял сервер игрока.",
+  code_delivery_not_supported: "Donix выдаёт этот товар только кодом, через API его не заказать.",
   product_not_found: "Товар больше недоступен в Donix.",
   unauthorized: "Неверный API-ключ Donix.",
   network_error: "Donix не ответил — нажми «Повторить».",

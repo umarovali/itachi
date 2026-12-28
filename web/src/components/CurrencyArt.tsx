@@ -4,8 +4,8 @@ import { useId, type ReactNode } from "react";
 // Чем больше пакет, тем больше предметов в пирамиде и ярче лучи за ней.
 // Всё нарисовано SVG: грани с градиентами, блики и мягкие тени — без картинок-файлов.
 
-export type CurrencyKind = "ff" | "uc" | "ml" | "robux" | "genesis" | "gold";
-export type TicketKind = "lite" | "week" | "month" | "welkin" | "pass";
+export type CurrencyKind = "ff" | "uc" | "ml" | "robux" | "genesis" | "gold" | "coin" | "star" | "frost" | "bead" | "mono" | "dice" | "pink";
+export type TicketKind = "lite" | "week" | "month" | "welkin" | "pass" | "pack" | "vip" | "premium";
 
 interface Theme {
   bg: [string, string, string]; // центр свечения, середина, края
@@ -19,6 +19,17 @@ export const THEMES: Record<string, Theme> = {
   roblox: { bg: ["#38b873", "#17703f", "#072a17"], ray: "#9cf3c2" },
   "genshin-impact": { bg: ["#2f8ea6", "#155366", "#071f2a"], ray: "#a6ecff" },
   "standoff-2": { bg: ["#cf7a26", "#7c3d0c", "#2e1403"], ray: "#ffc98a" },
+  "honkai-star-rail": { bg: ["#5a5bd6", "#2b2a80", "#0f0e38"], ray: "#c3c4ff" },
+  "zenless-zone-zero": { bg: ["#e0641c", "#7d2f08", "#241008"], ray: "#ffd08a" },
+  "magic-chess": { bg: ["#2f86e8", "#164a9c", "#081d48"], ray: "#a8d4ff" },
+  "where-winds-meet": { bg: ["#b98a4a", "#5f4120", "#22150a"], ray: "#ffe2ae" },
+  "whiteout-survival": { bg: ["#3f8fd8", "#1a4c86", "#081d3a"], ray: "#d3efff" },
+  "love-and-deepspace": { bg: ["#a066d8", "#54308c", "#1d1040"], ray: "#f0ccff" },
+  "oxide-survival-island": { bg: ["#c9452f", "#74200f", "#2a0a05"], ray: "#ffb79a" },
+  "super-sus": { bg: ["#d8433a", "#8a1a22", "#33070d"], ray: "#ffd98a" },
+  grandmobile: { bg: ["#7a3fc4", "#431c7c", "#180a34"], ray: "#e0c2ff" },
+  "watcher-of-realms": { bg: ["#4d6078", "#273241", "#0d1219"], ray: "#ffcf8a" },
+  zepeto: { bg: ["#7a5cf0", "#4127a4", "#170d45"], ray: "#d5c8ff" },
 };
 
 const KIND_OF_GAME: Record<string, CurrencyKind> = {
@@ -28,8 +39,21 @@ const KIND_OF_GAME: Record<string, CurrencyKind> = {
   roblox: "robux",
   "genshin-impact": "genesis",
   "standoff-2": "gold",
+  "honkai-star-rail": "genesis",
+  "zenless-zone-zero": "mono",
+  "magic-chess": "ff",
+  "where-winds-meet": "bead",
+  "whiteout-survival": "frost",
+  "love-and-deepspace": "pink",
+  "oxide-survival-island": "coin",
+  "super-sus": "star",
+  grandmobile: "coin",
+  "watcher-of-realms": "coin",
+  zepeto: "pink",
 };
-export const currencyOf = (game: string): CurrencyKind => KIND_OF_GAME[game] ?? "ml";
+const KIND_OF_TYPE: Record<string, CurrencyKind> = { dice: "dice", coins: "coin", bp: "gold", crystal: "genesis" };
+export const currencyOf = (game: string, type?: string): CurrencyKind =>
+  (game !== "genshin-impact" && type ? KIND_OF_TYPE[type] : undefined) ?? KIND_OF_GAME[game] ?? "ml";
 
 // ---------- предметы (каждый в квадрате 100×100, низ около y=96) ----------
 
@@ -84,7 +108,7 @@ function Genesis({ p }: { p: string }) {
   );
 }
 
-function Coins({ p, kind }: { p: string; kind: "uc" | "robux" }) {
+function Coins({ p, kind }: { p: string; kind: "uc" | "robux" | "coin" }) {
   // стопка из трёх монет: металлический торец, рифлёный край, выпуклый аверс с эмблемой
   const coin = (y: number, top: boolean) => (
     <g key={y}>
@@ -98,6 +122,8 @@ function Coins({ p, kind }: { p: string; kind: "uc" | "robux" }) {
             <text x="50" y={y + 4.2} textAnchor="middle" fontFamily="Arial Black, Arial, sans-serif" fontWeight="900" fontSize="13" fill={`url(#${p}emb)`} transform={`translate(50 ${y}) scale(1 .78) translate(-50 ${-y})`}>
               UC
             </text>
+          ) : kind === "coin" ? (
+            <polygon points="0,-20 5.9,-8.1 19,-6.2 9.5,3.1 11.8,16.2 0,10 -11.8,16.2 -9.5,3.1 -19,-6.2 -5.9,-8.1" transform={`translate(50 ${y}) scale(1 .36)`} fill={`url(#${p}emb)`} />
           ) : (
             <g transform={`translate(50 ${y}) scale(1 .3)`}>
               <rect x="-11" y="-11" width="22" height="22" rx="3" transform="rotate(15)" fill={`url(#${p}emb)`} />
@@ -127,6 +153,65 @@ function GoldBar({ p }: { p: string }) {
   );
 }
 
+function StarGem({ p }: { p: string }) {
+  return (
+    <g>
+      <polygon points="50.0,8.0 62.3,37.0 50,54" fill={`url(#${p}s2)`} />
+      <polygon points="62.3,37.0 93.7,39.8 50,54" fill={`url(#${p}s1)`} />
+      <polygon points="93.7,39.8 70.0,60.5 50,54" fill={`url(#${p}s2)`} />
+      <polygon points="70.0,60.5 77.0,91.2 50,54" fill={`url(#${p}s1)`} />
+      <polygon points="77.0,91.2 50.0,75.0 50,54" fill={`url(#${p}s2)`} />
+      <polygon points="50.0,75.0 23.0,91.2 50,54" fill={`url(#${p}s1)`} />
+      <polygon points="23.0,91.2 30.0,60.5 50,54" fill={`url(#${p}s2)`} />
+      <polygon points="30.0,60.5 6.3,39.8 50,54" fill={`url(#${p}s1)`} />
+      <polygon points="6.3,39.8 37.7,37.0 50,54" fill={`url(#${p}s2)`} />
+      <polygon points="37.7,37.0 50.0,8.0 50,54" fill={`url(#${p}s1)`} />
+      <polygon points="50.0,8.0 62.3,37.0 93.7,39.8 70.0,60.5 77.0,91.2 50.0,75.0 23.0,91.2 30.0,60.5 6.3,39.8 37.7,37.0" fill="none" stroke="#fff" strokeOpacity=".6" strokeWidth="1.4" strokeLinejoin="round" />
+      <circle cx="40" cy="42" r="4" fill="#fff" opacity=".7" />
+    </g>
+  );
+}
+
+function Bead({ p }: { p: string }) {
+  return (
+    <g>
+      <circle cx="50" cy="54" r="41" fill={`url(#${p}o2)`} />
+      <circle cx="50" cy="54" r="33" fill={`url(#${p}o1)`} />
+      <circle cx="50" cy="54" r="9" fill={`url(#${p}o2)`} opacity=".85" />
+      <circle cx="50" cy="54" r="41" fill="none" stroke="#fff" strokeOpacity=".45" strokeWidth="1.4" />
+      <ellipse cx="37" cy="34" rx="12" ry="7" transform="rotate(-32 37 34)" fill="#fff" opacity=".7" />
+    </g>
+  );
+}
+
+function Mono({ p }: { p: string }) {
+  return (
+    <g>
+      <polygon points="50,8 90,31 90,77 50,100 10,77 10,31" fill={`url(#${p}h2)`} />
+      <polygon points="50,18 81,36 81,72 50,90 19,72 19,36" fill={`url(#${p}h1)`} />
+      <polygon points="50,18 81,36 50,54 19,36" fill="#fff" opacity=".4" />
+      <polygon points="50,34 67,44 67,64 50,74 33,64 33,44" fill={`url(#${p}h2)`} />
+      <polygon points="50,8 90,31 90,77 50,100 10,77 10,31" fill="none" stroke="#fff" strokeOpacity=".6" strokeWidth="1.4" strokeLinejoin="round" />
+    </g>
+  );
+}
+
+function Die({ p }: { p: string }) {
+  return (
+    <g>
+      <polygon points="50,8 88,28 50,48 12,28" fill={`url(#${p}k1)`} />
+      <polygon points="12,28 50,48 50,96 12,74" fill={`url(#${p}k2)`} />
+      <polygon points="50,48 88,28 88,74 50,96" fill={`url(#${p}k3)`} />
+      <ellipse cx="50" cy="28" rx="7" ry="4" fill="#5a1206" />
+      <ellipse cx="24" cy="46" rx="4" ry="6" fill="#5a1206" />
+      <ellipse cx="38" cy="76" rx="4" ry="6" fill="#5a1206" />
+      <ellipse cx="61" cy="56" rx="4" ry="6" fill="#5a1206" />
+      <ellipse cx="69" cy="63" rx="4" ry="6" fill="#5a1206" />
+      <ellipse cx="77" cy="70" rx="4" ry="6" fill="#5a1206" />
+    </g>
+  );
+}
+
 const ITEM: Record<CurrencyKind, (p: string) => ReactNode> = {
   ff: (p) => <Diamond p={p} />,
   ml: (p) => <MlGem p={p} />,
@@ -134,6 +219,13 @@ const ITEM: Record<CurrencyKind, (p: string) => ReactNode> = {
   uc: (p) => <Coins p={p} kind="uc" />,
   robux: (p) => <Coins p={p} kind="robux" />,
   gold: (p) => <GoldBar p={p} />,
+  coin: (p) => <Coins p={p} kind="coin" />,
+  star: (p) => <StarGem p={p} />,
+  frost: (p) => <StarGem p={p} />,
+  bead: (p) => <Bead p={p} />,
+  mono: (p) => <Mono p={p} />,
+  dice: (p) => <Die p={p} />,
+  pink: (p) => <Diamond p={p} />,
 };
 
 // градиенты предметов: [id, stops, направление]
@@ -179,6 +271,42 @@ const GRADS: Record<CurrencyKind, Grad[]> = {
     ["b2", ["#f9c53a", "#d8930f", "#a8670a"], DOWN],
     ["b3", ["#c47e0c", "#7c4606"], DOWN],
     ["b4", ["#e9a821", "#9e5e08"], DOWN],
+  ],
+  coin: [
+    ["ct", ["#fff1b0", "#f5c542", "#d89a16"], DIAG],
+    ["cs", ["#b87510", "#f6c74a", "#a3640a", "#e9b23a", "#8a5206"], [0, 0, 1, 0]],
+    ["rim", ["#fff6cf", "#b47a12"], DOWN],
+    ["emb", ["#a1660b", "#6e4206"], DOWN],
+  ],
+  star: [
+    ["s1", ["#fff3ad", "#ffc935"], DOWN],
+    ["s2", ["#ffb51f", "#cf7506"], DOWN],
+  ],
+  frost: [
+    ["s1", ["#ffffff", "#aee6ff"], DOWN],
+    ["s2", ["#7fcfff", "#2f7fd0"], DOWN],
+  ],
+  bead: [
+    ["o1", ["#d9ffe9", "#5fd0a0", "#1c7d5c"], DIAG],
+    ["o2", ["#ffe6a6", "#c98f2c", "#7a4c0c"], DIAG],
+  ],
+  mono: [
+    ["h1", ["#fff6c8", "#ffcf33", "#f08a12"], DIAG],
+    ["h2", ["#4a4a55", "#1c1c22", "#0b0b0f"], DIAG],
+  ],
+  dice: [
+    ["k1", ["#fff8ec", "#ffdba8"], DIAG],
+    ["k2", ["#ffc071", "#e07c22"], DOWN],
+    ["k3", ["#e88a2c", "#9c4708"], DOWN],
+  ],
+  pink: [
+    ["d1", ["#ffe3f6", "#ff9bd6"], DIAG],
+    ["d2", ["#fff2fb", "#ffbfe6"], DOWN],
+    ["d3", ["#ffffff", "#ffd3ee"], DOWN],
+    ["d4", ["#ffa9dc", "#e24fae"], DIAG],
+    ["d5", ["#ff8fd0", "#c42a90"], DOWN],
+    ["d6", ["#ffc6e8", "#e65cb4"], DOWN],
+    ["d7", ["#e55bb2", "#8a1866"], DOWN],
   ],
 };
 
@@ -252,15 +380,15 @@ function Backdrop({ p, rays }: { p: string; rays: number }) {
 const useP = () => "ca" + useId().replace(/[^a-zA-Z0-9]/g, "");
 
 /** Плитка с валютой: level 1…6 — размер пакета */
-export function CurrencyArt({ game, level }: { game: string; level: number }) {
+export function CurrencyArt({ game, type, level }: { game: string; type?: string; level: number }) {
   const p = useP();
-  const kind = currencyOf(game);
+  const kind = currencyOf(game, type);
   const theme = THEMES[game] ?? THEMES["mobile-legends"]!;
   const rows = Math.max(1, Math.min(6, level));
   // пирамида: в i-й строке сверху i+1 предмет
   const w = Math.min(kind === "gold" ? 190 : 165, (kind === "gold" ? 380 : 345) / (rows * 0.86 + 0.15));
   const stepX = w * 0.86;
-  const stepY = w * (kind === "uc" || kind === "robux" ? 0.36 : kind === "gold" ? 0.3 : 0.4);
+  const stepY = w * (kind === "uc" || kind === "robux" || kind === "coin" ? 0.36 : kind === "gold" ? 0.3 : 0.4);
   const bottom = kind === "gold" ? 256 : 262;
   const items: ReactNode[] = [];
   for (let r = 0; r < rows; r++) {
@@ -292,6 +420,9 @@ const TICKETS: Record<TicketKind, { label: string; face: [string, string]; edge:
   month: { label: "MONTH", face: ["#ffe27a", "#f2b01e"], edge: "#c9860a", ink: "#5a3a02" },
   welkin: { label: "WELKIN", face: ["#a6e9ff", "#3aa9d8"], edge: "#1f7aa8", ink: "#ffffff" },
   pass: { label: "PASS", face: ["#9ff5c8", "#2fbf7d"], edge: "#1d8a57", ink: "#ffffff" },
+  pack: { label: "PACK", face: ["#ffc2e4", "#ee6bb4"], edge: "#b13b80", ink: "#ffffff" },
+  vip: { label: "VIP", face: ["#ffe27a", "#f2b01e"], edge: "#c9860a", ink: "#5a3a02" },
+  premium: { label: "PREMIUM", face: ["#b79bff", "#7d55f0"], edge: "#5a33c9", ink: "#ffffff" },
 };
 
 /** Плитка набора или подписки: билет с подписью и значком валюты игры */
@@ -329,7 +460,7 @@ export function TicketArt({ game, kind }: { game: string; kind: TicketKind }) {
         {ticket(`url(#${p}tk)`)}
         {ticket(`url(#${p}gloss)`)}
         <line x1="178" y1="12" x2="178" y2="104" stroke={t.edge} strokeWidth="2.5" strokeDasharray="5 6" strokeLinecap="round" />
-        <text x="92" y="70" textAnchor="middle" fontFamily="Arial Black, Arial, sans-serif" fontWeight="900" fontSize={t.label.length > 5 ? 28 : 34} letterSpacing="2" fill={t.ink}>
+        <text x="92" y="70" textAnchor="middle" fontFamily="Arial Black, Arial, sans-serif" fontWeight="900" fontSize={t.label.length > 6 ? 24 : t.label.length > 5 ? 28 : 34} letterSpacing="2" fill={t.ink}>
           {t.label}
         </text>
         <g transform="translate(193 30) scale(.5)" filter={`url(#${p}drop)`}>

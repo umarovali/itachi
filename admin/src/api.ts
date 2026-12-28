@@ -8,6 +8,17 @@ export const GAME_TITLES: Record<string, string> = {
   "lords-mobile": "Lords Mobile",
   steam: "Steam",
   telegram: "Telegram",
+  "honkai-star-rail": "Honkai: Star Rail",
+  "zenless-zone-zero": "Zenless Zone Zero",
+  "magic-chess": "Magic Chess: Go Go (RU)",
+  "where-winds-meet": "Where Winds Meet",
+  "whiteout-survival": "Whiteout Survival",
+  "love-and-deepspace": "Love and Deepspace",
+  "oxide-survival-island": "Oxide: Survival Island",
+  "super-sus": "Super Sus (RU)",
+  grandmobile: "Grand Mobile",
+  "watcher-of-realms": "Watcher of Realms",
+  zepeto: "ZEPETO",
 };
 
 export type Role = "superadmin" | "admin";

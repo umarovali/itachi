@@ -261,4 +261,9 @@ export const ru: Record<string, string> = {
   "os.refunded": "Деньги возвращены",
   "os.rejected": "Оплата не найдена",
   "os.expired": "Отменён",
+  "unit.plainCrystal": "кристалл|кристалла|кристаллов",
+  "pn.weeklyPass": "Недельный пропуск",
+  "pn.twilightPass": "Сумеречный пропуск",
+  "pn.firstBonus": "бонус за первое пополнение",
+  "srv.serverInvalid": "Сервер указан неверно. Проверь, правильно ли он введён.",
 };

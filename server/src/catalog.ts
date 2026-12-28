@@ -77,18 +77,28 @@ function guessType(game: string, name: string): string {
   if (game === "steam") return "wallet";
   if (game === "telegram") return /stars/.test(n) ? "stars" : "premium";
   if (game === "pubg" && /wow/.test(n)) return "wow";
-  if (/(weekly|monthly|pass|pack|prime|набор|welkin|подписк|voucher|ваучер)/.test(n)) return "voucher";
+  if (/(weekly|monthly|pass|pack|prime|premium|bundle|membership|card|набор|welkin|подписк|voucher|ваучер)/.test(n)) return "voucher";
   if (game === "pubg") return "uc";
   if (game === "roblox") return "robux";
   if (game === "genshin-impact") return "crystal";
-  if (game === "standoff-2") return "gold";
+  if (game === "standoff-2") return /^\d+ dice/.test(n) ? "dice" : "gold";
+  if (game === "honkai-star-rail") return "shard";
+  if (game === "zenless-zone-zero") return "monochrome";
+  if (game === "where-winds-meet") return "beads";
+  if (game === "whiteout-survival") return "frost";
+  if (game === "super-sus") return "goldstar";
+  if (game === "grandmobile") return "gc";
+  if (game === "watcher-of-realms") return "wgold";
+  if (game === "zepeto") return /zem/.test(n) ? "zems" : "coins";
+  if (game === "oxide-survival-island") return /bp coins/.test(n) ? "bp" : "coins";
+  if (game === "love-and-deepspace") return /crystal/.test(n) ? "crystal" : "diamond";
   return "diamond";
 }
 
 const STARS_QUOTE = 10_000;
 
 export async function syncProducts(): Promise<{ total: number; added: number; disabled: number }> {
-  const remote = (await donix.products()).filter((p) => !UNSUPPORTED_SKUS.has(p.sku));
+  const remote = (await donix.products()).filter((p) => p.orderable !== false && !UNSUPPORTED_SKUS.has(p.sku));
   for (const p of remote) {
     if (!p.unit || !donix.telegramStarsUsd) continue;
     try {
@@ -101,6 +111,7 @@ export async function syncProducts(): Promise<{ total: number; added: number; di
   return tx(() => {
     const existing = new Set((db.prepare("SELECT sku FROM products").all() as { sku: string }[]).map((r) => r.sku));
     const seen = new Set<string>();
+    const needsServer = new Set<string>();
     let added = 0;
     const upsert = db.prepare(`
       INSERT INTO products (sku, game, name, type, usd, unit_min, unit_max, active, sort, updated_at)
@@ -110,6 +121,10 @@ export async function syncProducts(): Promise<{ total: number; added: number; di
     remote.forEach((p, i) => {
       const game = gameForSku(p.sku, p.game);
       if (!game || HIDDEN_GAMES.has(game.slug)) return;
+      if (p.needsServer && !game.fields.includes("server")) {
+        needsServer.add(game.title);
+        return;
+      }
       seen.add(p.sku);
       if (!existing.has(p.sku)) added++;
       upsert.run(p.sku, game.slug, p.name, guessType(game.slug, p.name), p.usd, p.unit?.min ?? null, p.unit ? Math.min(p.unit.max, UNIT_MAX_CAP) : null, i, now);
@@ -117,6 +132,7 @@ export async function syncProducts(): Promise<{ total: number; added: number; di
     let disabled = 0;
     const off = db.prepare("UPDATE products SET active = 0, updated_at = ? WHERE sku = ? AND active = 1");
     for (const sku of existing) if (!seen.has(sku)) disabled += Number(off.run(now, sku).changes);
+    if (needsServer.size) log.warn(`Donix now requires a server for: ${[...needsServer].join(", ")} — hidden until the field is added in games.ts`);
     log.info(`catalog synced: ${seen.size} products (+${added} new, ${disabled} disabled)`);
     return { total: seen.size, added, disabled };
   });

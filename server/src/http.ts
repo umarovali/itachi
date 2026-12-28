@@ -7,11 +7,11 @@ import { getProduct, publicCatalog } from "./catalog.ts";
 import { config } from "./config.ts";
 import { db, nowIso } from "./db.ts";
 import { donix, toStatus } from "./donix.ts";
-import { donixPlayerId, gameBySlug } from "./games.ts";
+import { donixPlayer, gameBySlug } from "./games.ts";
 import { log } from "./log.ts";
 import { adminRouter } from "./admin-http.ts";
 import { checkReviewAccess, createReview, publicReviews } from "./reviews.ts";
-import { applyDonixStatus, attachReceipt, cancelByCustomer, checkPromo, createOrder, getOrder, markPaid, publicOrder, RECEIPT_MIME, type ReceiptExt, UserError } from "./orders.ts";
+import { applyDonixStatus, attachReceipt, cancelByCustomer, checkPromo, createOrder, getOrder, markPaid, publicOrder, RECEIPT_MIME, type ReceiptExt, UserError, validateMessage } from "./orders.ts";
 import { resolveReceiptLink } from "./receipt-links.ts";
 
 const hits = new Map<string, { count: number; reset: number }>();
@@ -147,11 +147,11 @@ export function createApp() {
       const body = validateBody.parse(req.body);
       const game = gameBySlug(body.game);
       const product = getProduct(body.sku);
-      const uid = String(body.fields.uid ?? "").trim();
       if (!game || !product || product.game !== game.slug) throw new UserError("Товар не найден");
-      if (!uid) throw new UserError("Заполни данные игрока");
-      const r = await donix.validate(product.sku, donixPlayerId(game.slug, body.fields));
-      res.json(r.ok ? { ok: true, nickname: r.nickname ?? null } : { ok: false, error: "Игровой ID не прошёл проверку. Проверь, правильно ли он введён." });
+      if (game.fields.some((key) => !String(body.fields[key] ?? "").trim())) throw new UserError("Заполни данные игрока");
+      const player = donixPlayer(game, body.fields);
+      const r = await donix.validate(product.sku, player.uid, player.server);
+      res.json(r.ok ? { ok: true, nickname: r.nickname ?? null } : { ok: false, error: validateMessage(r.error) });
     }),
   );
 

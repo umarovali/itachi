@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { IconArrow } from "../components/Icons";
-import { findGame } from "../data/games";
+import { fieldText, findGame } from "../data/games";
 import { cachedOrders, cacheOrders, loadActiveOrder, myOrderIds } from "../lib/active-order";
 import { api, type Order, type OrderStatus } from "../lib/api";
 import { PAY_CURRENCY, formatMoney } from "../lib/currency";
@@ -46,7 +46,7 @@ async function fetchOrders(ids: string[]): Promise<Order[]> {
 function OrderRow({ order }: { order: Order }) {
   const { t, locale } = useI18n();
   const game = findGame(order.game);
-  const player = (game?.fields ?? []).map((f) => order.fields[f.key]).filter(Boolean).join(" · ");
+  const player = (game?.fields ?? []).map((f) => fieldText(f, order.fields[f.key])).filter(Boolean).join(" · ");
   const tone = TONE[order.status];
   const resumable = order.status === "awaiting_payment" && loadActiveOrder(order.game) === order.id;
 

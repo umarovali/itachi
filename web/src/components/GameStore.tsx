@@ -23,6 +23,17 @@ const TYPE_ICON: Record<string, (p: { size?: number }) => ReactElement> = {
   wow: IconCoin,
   robux: IconCoin,
   gold: IconCoin,
+  goldstar: IconStar,
+  frost: IconStar,
+  shard: IconSparkle,
+  monochrome: IconSparkle,
+  beads: IconCoin,
+  coins: IconCoin,
+  bp: IconTicket,
+  gc: IconCoin,
+  wgold: IconCoin,
+  zems: IconTypeGem,
+  dice: IconGrid,
   crystal: IconSparkle,
   sale: IconFire,
   stars: IconStar,
@@ -69,8 +80,10 @@ export default function GameStore({ game }: { game: Game }) {
       if (!map.has(p.type)) map.set(p.type, []);
       map.get(p.type)!.push(p);
     }
-    // внутри группы — от дешёвого к дорогому (порядок самих групп не меняется)
-    return [...map.entries()].map(([type, items]) => [type, trText(game.groupLabels[type] ?? "Товары"), [...items].sort((x, y) => x.priceKgs - y.priceKgs)] as const);
+    // внутри группы — от дешёвого к дорогому; порядок групп — как в groupLabels
+    const order = Object.keys(game.groupLabels);
+    const rank = (type: string) => (order.includes(type) ? order.indexOf(type) : order.length);
+    return [...map.entries()].sort(([a], [b]) => rank(a) - rank(b)).map(([type, items]) => [type, trText(game.groupLabels[type] ?? "Товары"), [...items].sort((x, y) => x.priceKgs - y.priceKgs)] as const);
   }, [gameProducts, game.groupLabels, lang]);
   const saleItems = useMemo(() => gameProducts.filter(onSale).sort((x, y) => x.priceKgs - y.priceKgs), [gameProducts]);
 
@@ -446,7 +459,25 @@ export default function GameStore({ game }: { game: Game }) {
                   {selected.type === "stars" && <p className="qty-picker__hint">{t("qty.hint.stars")}</p>}
                 </div>
               )}
-              {game.fields.map((field) => (
+              {game.fields.map((field) => field.options ? (
+                <div className="field-options" key={field.key} role="radiogroup" aria-label={trText(field.label)}>
+                  <span className="field-options__label">{trText(field.label)}</span>
+                  <div className="field-options__list">
+                    {field.options.map((o) => (
+                      <button
+                        key={o.value}
+                        type="button"
+                        role="radio"
+                        aria-checked={fields[field.key] === o.value}
+                        className={`field-options__item ${fields[field.key] === o.value ? "field-options__item--active" : ""}`}
+                        onClick={() => updateField(field.key, o.value)}
+                      >
+                        {o.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : (
                 <label key={field.key}>
                   <span>{trText(field.label)}</span>
                   <input

@@ -12,12 +12,16 @@ export interface DonixProduct {
   usd: number;
   game?: string;
   unit?: { min: number; max: number };
+  orderable?: boolean;
+  needsServer?: boolean;
 }
+
+export type DonixValidateError = "invalid_uid" | "invalid_server" | "unavailable";
 
 export interface DonixValidateResult {
   ok: boolean;
   nickname?: string;
-  error?: string;
+  error?: DonixValidateError;
 }
 
 export interface DonixOrder {
@@ -30,6 +34,7 @@ export interface DonixOrderInput {
   externalId: string;
   sku: string;
   uid: string;
+  server?: string;
   quantity?: number;
 }
 
@@ -37,7 +42,7 @@ export interface DonixClient {
   ping(): Promise<boolean>;
   balance(): Promise<{ amount: number; currency: string }>;
   products(): Promise<DonixProduct[]>;
-  validate(sku: string, uid: string): Promise<DonixValidateResult>;
+  validate(sku: string, uid: string, server?: string): Promise<DonixValidateResult>;
   createOrder(input: DonixOrderInput): Promise<DonixOrder>;
   getOrder(orderId: string): Promise<DonixOrder>;
   telegramStarsUsd?(stars: number): Promise<number>;
@@ -45,10 +50,21 @@ export interface DonixClient {
 
 export const isTelegramSku = (sku: string) => sku.toLowerCase().startsWith("telegram-");
 export const telegramUsername = (uid: string) => uid.trim().replace(/^@/, "");
+const VALIDATE_ERRORS: Record<string, DonixValidateError> = {
+  invalid_uid: "invalid_uid",
+  invalid_id: "invalid_uid",
+  server_required: "invalid_server",
+  invalid_server: "invalid_server",
+  product_not_found: "unavailable",
+  code_delivery_not_supported: "unavailable",
+  custom_amount_not_supported: "unavailable",
+};
 const premiumMonths = (sku: string) => Number(/(\d+)m$/i.exec(sku)?.[1] ?? 0);
 
 type Json = Record<string, unknown>;
 const asObj = (v: unknown): Json => (v && typeof v === "object" ? (v as Json) : {});
+const errorCode = (o: Json): string | undefined =>
+  [o.code, asObj(o.error).code, asObj(o.message).code, o.message, o.error].find((v): v is string => typeof v === "string" && /^[a-z]+(_[a-z]+)+$/.test(v));
 const pickStr = (o: Json, ...keys: string[]): string | undefined => {
   for (const k of keys) if (typeof o[k] === "string" && o[k]) return o[k] as string;
   for (const k of keys) if (typeof o[k] === "number") return String(o[k]);
@@ -101,7 +117,7 @@ class HttpDonix implements DonixClient {
     }
     if (!res.ok) {
       const o = asObj(data);
-      const code = pickStr(o, "error", "code") ?? pickStr(asObj(o.error), "code") ?? (res.status === 401 ? "unauthorized" : `http_${res.status}`);
+      const code = errorCode(o) ?? (res.status === 401 ? "unauthorized" : `http_${res.status}`);
       throw new DonixError(code, res.status, pickStr(o, "message") ?? code);
     }
     return data;
@@ -130,26 +146,27 @@ class HttpDonix implements DonixClient {
         const min = pickNum(tg, "min");
         const max = pickNum(tg, "max");
         const unit = tg.unit && min !== undefined && max !== undefined ? { min, max } : undefined;
-        return { sku, name: pickStr(o, "name", "title") ?? sku, usd, game: pickStr(o, "game", "game_slug", "category"), unit };
+        return { sku, name: pickStr(o, "name", "title") ?? sku, usd, game: pickStr(o, "game", "game_slug", "category"), unit, orderable: o.orderable !== false, needsServer: asObj(o.server).required === true };
       })
       .filter((p): p is DonixProduct => p !== null);
   }
 
-  async validate(sku: string, uid: string) {
+  async validate(sku: string, uid: string, server?: string): Promise<DonixValidateResult> {
     if (isTelegramSku(sku)) return this.telegramCheck(telegramUsername(uid));
     try {
-      const o = asObj(unwrap(await this.call("POST", "/validate", { sku, uid })));
+      const o = asObj(unwrap(await this.call("POST", "/validate", { sku, uid, ...(server ? { server } : {}) })));
       const valid = o.valid ?? o.ok ?? o.success ?? true;
       return valid
         ? { ok: true, nickname: pickStr(o, "player_name", "nickname", "username") }
-        : { ok: false, error: "invalid_uid" };
+        : { ok: false, error: VALIDATE_ERRORS[pickStr(o, "code") ?? ""] ?? "invalid_uid" };
     } catch (e) {
-      if (e instanceof DonixError && e.code === "invalid_uid") return { ok: false, error: "invalid_uid" };
+      const error = e instanceof DonixError ? VALIDATE_ERRORS[e.code] : undefined;
+      if (error) return { ok: false, error };
       throw e;
     }
   }
 
-  private async telegramCheck(username: string) {
+  private async telegramCheck(username: string): Promise<DonixValidateResult> {
     try {
       const o = asObj(unwrap(await this.call("POST", "/telegram/check", { username })));
       const name = pickStr(o, "name", "player_name") ?? "";
@@ -182,6 +199,7 @@ class HttpDonix implements DonixClient {
       external_id: input.externalId,
       sku: input.sku,
       uid: input.uid,
+      ...(input.server ? { server: input.server } : {}),
     });
     return parseOrder(raw);
   }
