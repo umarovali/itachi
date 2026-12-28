@@ -314,6 +314,4 @@ export const uz: Record<string, string> = {
   "ID ZEPETO": "ZEPETO ID",
   "age.title": "Faqat {n}+ akkauntlar uchun",
   "age.text": "Robux faqat akkauntda {n} yoshdan katta yosh ko'rsatilgan va Roblox sozlamalarida tasdiqlangan bo'lsa tushadi. Aks holda Robux kelmasligi mumkin.",
-  "age.confirm": "Tasdiqlayman: akkauntda {n} yosh yoki undan katta ko'rsatilgan va yosh Roblox'da tasdiqlangan",
-  "age.required": "Roblox akkaunti {n} yosh yoki undan katta ekanini tasdiqlang.",
 };

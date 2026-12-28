@@ -132,7 +132,6 @@ export default function GameStore({ game }: { game: Game }) {
   const [step, setStep] = useState(1);
   const [order, setOrder] = useState<Order | null>(null);
   const [busy, setBusy] = useState(false);
-  const [ageOk, setAgeOk] = useState(false);
   const [status, setStatus] = useState("");
 
   const countdown = useCountdown(step === 2 ? order?.expiresAt : undefined);
@@ -175,10 +174,7 @@ export default function GameStore({ game }: { game: Game }) {
       : basePrice;
   const finalPrice = basePrice !== null ? Math.round(basePrice * (1 - (promo?.percent ?? 0) / 100)) : null;
 
-  const updateField = (key: string, value: string) => {
-    setFields((prev) => ({ ...prev, [key]: value }));
-    setAgeOk(false);
-  };
+  const updateField = (key: string, value: string) => setFields((prev) => ({ ...prev, [key]: value }));
 
   const checkPlayer = async () => {
     if (!fieldsFilled) return setValidation({ state: "error", message: t("err.fillPlayer") });
@@ -212,7 +208,6 @@ export default function GameStore({ game }: { game: Game }) {
     if (unit && !qtyValid) return setStatus(t("qty.invalid", { min: unit.min, max: unit.max }));
     if (!fieldsFilled) return setStatus(t("err.fillPlayer"));
     if (!validated) return setStatus(t("err.pressCheck"));
-    if (game.minAge && !ageOk) return setStatus(t("age.required", { n: game.minAge }));
     setStatus("");
     setBusy(true);
     try {
@@ -267,7 +262,6 @@ export default function GameStore({ game }: { game: Game }) {
     setSelected(null);
     setQuantity(QTY_DEFAULT);
     setFields({});
-    setAgeOk(false);
     setPromoCode("");
     setPromo(null);
     setPromoMsg("");
@@ -536,20 +530,9 @@ export default function GameStore({ game }: { game: Game }) {
               {promoMsg && <div className={`status ${promo ? "status--ok" : "status--warn"}`}>{promoMsg}</div>}
 
               {game.minAge && (
-                <div className="age-check">
+                <div className="age-note">
                   <strong>{t("age.title", { n: game.minAge })}</strong>
                   <p>{t("age.text", { n: game.minAge })}</p>
-                  <label className="age-check__confirm">
-                    <input
-                      type="checkbox"
-                      checked={ageOk}
-                      onChange={(e) => {
-                        setAgeOk(e.target.checked);
-                        setStatus("");
-                      }}
-                    />
-                    <span>{t("age.confirm", { n: game.minAge })}</span>
-                  </label>
                 </div>
               )}
 

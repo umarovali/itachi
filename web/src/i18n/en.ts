@@ -314,6 +314,4 @@ export const en: Record<string, string> = {
   "ID ZEPETO": "ZEPETO ID",
   "age.title": "Accounts aged {n}+ only",
   "age.text": "Roblox only credits Robux if the account's age is {n} or older and has been verified in Roblox settings. Otherwise the Robux may not arrive.",
-  "age.confirm": "I confirm the account's age is {n} or older and is verified in Roblox",
-  "age.required": "Please confirm that the Roblox account is {n} or older.",
 };
