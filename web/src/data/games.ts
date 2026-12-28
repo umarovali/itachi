@@ -21,6 +21,7 @@ export interface Game {
   iconUrl: string;
   groupLabels: Record<string, string>;
   fields: PlayerField[];
+  minAge?: number;
 }
 
 const HOYO_SERVERS: FieldOption[] = [
@@ -73,6 +74,7 @@ export const games: Game[] = [
     iconUrl: "https://play-lh.googleusercontent.com/QqZj22aXblAyYDxLQw-Gg0ycW0QkKhrDnwqgERZU9BMRXZnMlgXfq-94sikG5mEpt_I0lzZxcUzfLblmQgwYzUE%3Dw240-h480",
     groupLabels: { robux: "Robux" },
     fields: [{ key: "uid", label: "Никнейм Roblox", placeholder: "Например: FaaPlayer228" }],
+    minAge: 16,
   },
   {
     slug: "genshin-impact",

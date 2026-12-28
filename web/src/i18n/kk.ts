@@ -312,4 +312,8 @@ export const kk: Record<string, string> = {
   "UID Honkai: Star Rail": "Honkai: Star Rail UID",
   "UID Zenless Zone Zero": "Zenless Zone Zero UID",
   "ID ZEPETO": "ZEPETO ID",
+  "age.title": "Тек {n}+ аккаунттар үшін",
+  "age.text": "Аккаунтта {n} жастан жоғары жас көрсетіліп, Roblox баптауларында расталған болса ғана Robux түседі. Әйтпесе Robux келмеуі мүмкін.",
+  "age.confirm": "Растаймын: аккаунтта {n} жас немесе одан жоғары көрсетілген және жас Roblox-та расталған",
+  "age.required": "Roblox аккаунтының жасы {n} немесе одан жоғары екенін растаңыз.",
 };

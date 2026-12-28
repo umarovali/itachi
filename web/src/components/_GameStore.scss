@@ -24,6 +24,10 @@
   .payment-box__amount { font-family:v.$font-display; font-size:30px; font-weight:600; color:v.$ink; }
   .receipt h3 { color:v.$ink; font-size:22px; } .receipt__note { max-width:430px; font-size:14px; }
   .order-form .status { grid-column:1/-1; margin:0; }
+  .order-form .age-check { grid-column:1/-1; padding:14px 16px; border:1px solid v.$ember; border-radius:v.$radius; background:v.$panel-2;
+    strong { font-size:15px; } p { margin:6px 0 12px; font-size:13px; line-height:1.5; color:v.$muted; }
+    .age-check__confirm { flex-direction:row; align-items:flex-start; gap:10px; cursor:pointer;
+      input { width:20px; height:20px; padding:0; margin:0; flex:0 0 auto; accent-color:v.$accent; } span { font-size:14px; line-height:1.4; font-weight:600; color:v.$ink; } } }
   .field-options { display:flex; flex-direction:column; gap:7px;
     &__label { font-size:12px; color:v.$muted; }
     &__list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
