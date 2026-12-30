@@ -19,6 +19,7 @@ export interface Game {
   description: string;
   accent: Accent;
   iconUrl: string;
+  noCover?: boolean; // нет обложки web/public/covers/<slug>.webp и фото web/public/banners/<slug>.webp — показываем иконку и кристаллы
   groupLabels: Record<string, string>;
   fields: PlayerField[];
   minAge?: number;
@@ -54,6 +55,7 @@ export const games: Game[] = [
   },
   {
     slug: "mobile-legends",
+    noCover: true,
     title: "Mobile Legends",
     shortTitle: "MOBILE LEGENDS",
     description: "Алмазы и игровые наборы. Нужны ID игрока и ID сервера.",

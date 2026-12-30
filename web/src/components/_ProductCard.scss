@@ -2,10 +2,12 @@
 
 // ===== Карточка товара: плитка-картинка сверху, название, цена и круглая кнопка =====
 .product-card {
-  position:relative; display:flex; flex-direction:column; gap:10px; min-width:0; padding:10px 10px 12px; text-align:left;
-  background:v.$panel; border:1px solid v.$line; border-radius:22px; box-shadow:v.$shadow-card;
+  position:relative; display:flex; flex-direction:column; gap:10px; min-width:0; padding:9px 9px 11px; text-align:left;
+  // рамка — цвет игры (--game приходит из data/game-colors.ts)
+  --edge:var(--game, #{v.$accent});
+  background:v.$panel; border:2px solid var(--edge); border-radius:22px; box-shadow:v.$shadow-card;
   transition:border-color .15s, box-shadow .2s, transform .15s, background .2s;
-  &:hover { border-color:v.$accent-text; transform:translateY(-2px); box-shadow:v.$shadow-card-hover; }
+  &:hover { transform:translateY(-2px); box-shadow:0 14px 32px color-mix(in srgb, var(--edge) 30%, transparent); }
 
   &__tile { position:relative; aspect-ratio:4 / 3; border-radius:16px; overflow:hidden; }
   &__name { padding:0 4px; font-family:v.$font-display; font-weight:700; font-size:15px; line-height:1.3; overflow-wrap:anywhere; }
@@ -20,14 +22,14 @@
 
   // выбранный товар: тёмная карточка, галочка в кнопке
   &--active {
-    // фон остаётся светлым: выбор показывают рамка, лёгкий фиолетовый оттенок и галочка
-    background:color-mix(in srgb, v.$accent 7%, v.$panel); border-color:v.$accent;
-    box-shadow:0 0 0 2px v.$accent, 0 14px 34px v.$glow;
+    // фон остаётся светлым: выбор показывают рамка, лёгкий оттенок цвета игры и галочка
+    background:color-mix(in srgb, var(--edge) 9%, v.$panel);
+    &, &:hover { box-shadow:0 0 0 2px var(--edge), 0 14px 34px color-mix(in srgb, var(--edge) 38%, transparent); }
     .product-card__go { background:v.$grad; color:#fff; animation:product-check-in .22s ease-out; }
   }
 
   @media (max-width:700px) {
-    padding:8px 8px 10px; gap:8px; border-radius:18px;
+    padding:7px 7px 9px; gap:8px; border-radius:18px;
     &__tile { border-radius:13px; }
     &__name { font-size:13px; }
     &__price { font-size:16px; }
@@ -85,6 +87,13 @@
   .product-card:hover &, .product-card--active & { .currency-art__pile { transform:scale(1.05); } }
 }
 
+// готовая плитка 4:3 со своим фоном (новые игры): видна целиком
+.tile-art:has(.tile-art__scene) { display:block; background:#120a2e; &::before { display:none; } }
+.tile-art__scene {
+  position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block; transition:transform .3s ease;
+  .product-card:hover &, .product-card--active & { transform:scale(1.05); }
+}
+
 // плитка с фото товара (Free Fire): картинка во всю плитку
 .tile-art:has(.tile-art__photo) { display:block; background:#050c2e; &::before { display:none; } }
 .tile-art__photo {
@@ -119,10 +128,8 @@ $sale-grad: linear-gradient(135deg, #ff7a2f 0%, #ff2d6f 100%);
 $sale-color: #ff4a4a;
 
 .product-card--sale {
-  border-color:rgba(255, 74, 74, .55);
-  box-shadow:0 0 0 1px rgba(255, 74, 74, .25), 0 12px 30px rgba(255, 60, 90, .18);
-  &:hover { border-color:$sale-color; box-shadow:0 0 0 1px $sale-color, 0 16px 36px rgba(255, 60, 90, .28); }
-  &.product-card--active { border-color:v.$accent; box-shadow:0 0 0 2px v.$accent, 0 14px 34px v.$glow; }
+  // рамка тоже цвета игры; акцию показывают значок, красная цена и мягкое красное свечение
+  &:not(.product-card--active) { box-shadow:0 12px 30px rgba(255, 60, 90, .18); }
   .product-card__price { color:$sale-color; }
 }
 .product-card__sale-badge {

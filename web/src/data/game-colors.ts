@@ -1,0 +1,23 @@
+/** Цвет рамки карточек товара: у каждой игры свой, под её валюту и фон плитки */
+export const GAME_COLORS: Record<string, string> = {
+  "free-fire": "#ff8a1f",
+  pubg: "#e8a317",
+  "mobile-legends": "#6d5cff",
+  roblox: "#1fae5f",
+  "genshin-impact": "#1fb3c8",
+  "standoff-2": "#e8772e",
+  "lords-mobile": "#d4a02a",
+  steam: "#3a8fd0",
+  telegram: "#2aabee",
+  "honkai-star-rail": "#7458ff",
+  "zenless-zone-zero": "#f5b800",
+  "magic-chess": "#2f7bf0",
+  "where-winds-meet": "#b98a4a",
+  "whiteout-survival": "#38b6ff",
+  "love-and-deepspace": "#b067f0",
+  "oxide-survival-island": "#c8502a",
+  "super-sus": "#c03be0",
+  grandmobile: "#8b3dff",
+  "watcher-of-realms": "#d92d20",
+  zepeto: "#f062b0",
+};

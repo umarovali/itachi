@@ -21,12 +21,10 @@
   }
 
   .product-card {
-    &:hover { border-color: rgba(195, 168, 255, .55); }
     &__go { background: rgba(124, 77, 255, .22); }
     &--active {
-      border-color: #b794ff;
       background: linear-gradient(160deg, rgba(110, 66, 230, .55) 0%, rgba(34, 18, 80, .8) 100%);
-      box-shadow: 0 0 0 1px #b794ff, 0 0 28px rgba(139, 92, 246, .6), inset 0 0 22px rgba(167, 139, 250, .18);
+      &, &:hover { box-shadow: 0 0 0 2px var(--edge), 0 0 28px color-mix(in srgb, var(--edge) 55%, transparent), inset 0 0 22px rgba(167, 139, 250, .18); }
     }
   }
 

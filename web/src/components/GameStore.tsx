@@ -9,6 +9,7 @@ import { trText, useI18n } from "../lib/i18n";
 import { makeProductArt } from "../lib/product-art";
 import { localizeProductName } from "../lib/product-name";
 import { onSale, useStore } from "../lib/store";
+import HeroScene from "./HeroScene";
 import OrderReceipt from "./OrderReceipt";
 import PaymentOptions, { defaultPay, payMethodId, type ForeignCountry, type PayTab } from "./PaymentOptions";
 import ProductCard from "./ProductCard";
@@ -298,7 +299,8 @@ export default function GameStore({ game }: { game: Game }) {
 
   return (
     <div className={`game-store game-store--${game.accent}`}>
-      <section className="game-store__hero">
+      <section className={`game-store__hero${game.noCover ? "" : " game-store__hero--scene"}`}>
+        {!game.noCover && <HeroScene key={game.slug} slug={game.slug} />}
         <div className="game-store__copy">
           <span className="eyebrow">FaaPay / {game.shortTitle}</span>
           <h1>
@@ -306,8 +308,7 @@ export default function GameStore({ game }: { game: Game }) {
           </h1>
           <p>{trText(game.description)} {t("gs.desc")}</p>
         </div>
-        <GemCluster />
-        <WinterHero />
+        {game.noCover && <><GemCluster /><WinterHero /></>}
       </section>
 
       <section className="game-store__catalog">

@@ -1,3 +1,5 @@
+import type { CSSProperties } from "react";
+import { GAME_COLORS } from "../data/game-colors";
 import type { Product } from "../lib/api";
 import { useI18n } from "../lib/i18n";
 import type { ProductArt } from "../lib/product-art";
@@ -30,6 +32,7 @@ export default function ProductCard({ product, active, art, onSelect }: Props) {
     <button
       type="button"
       className={`product-card ${active ? "product-card--active" : ""} ${sale ? "product-card--sale" : ""}`}
+      style={{ "--game": GAME_COLORS[product.game] } as CSSProperties}
       onClick={() => onSelect(product)}
       aria-pressed={active}
     >
