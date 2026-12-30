@@ -5,8 +5,17 @@
     grid-column: 1 / -1;
     display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
     .btn { padding: 11px 16px; }
-    &__ok { color: v.$ok; font-size: 14px; b { color: v.$ink; } }
+    &__hint { color: v.$muted; font-size: 13px; }
     &__warn { color: v.$ember; font-size: 13px; }
+  }
+
+  .player-card {
+    width: min(100%, 460px); padding: 14px 16px; border-radius: 14px; text-align: left;
+    display: flex; flex-direction: column; gap: 4px;
+    border: 1px solid v.$ok; background: v.$panel-2;
+    span, small { color: v.$muted; font-size: 13px; }
+    b { color: v.$ink; font: 800 22px v.$font-display; overflow-wrap: anywhere; }
+    &--warn { border-color: v.$ember; }
   }
 
   .promo-row {
@@ -110,6 +119,7 @@
     width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px;
     padding: 5px; border: 1px solid v.$line; border-radius: 16px; background: v.$panel-2;
   }
+  .pay-tabs--two { grid-template-columns: repeat(2, minmax(0, 1fr)); .pay-tab { min-height: 46px; font-size: 14px; } }
   .pay-tab {
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
     min-height: 64px; padding: 8px 6px; border: 1px solid transparent; border-radius: 12px; background: transparent;
@@ -191,6 +201,12 @@
   }
   .pay-facts .pay-copy { padding: 5px 12px; font-size: 12px; }
   .pay-copy-main { gap: 8px; &--done { background: v.$ok; border-color: v.$ok; } }
+
+  .pay-qr {
+    display: flex; flex-direction: column; align-items: center; gap: 12px;
+    img { width: min(100%, 260px); height: auto; border-radius: 16px; border: 1px solid v.$line; background: #fff; }
+    .pay-copy { text-decoration: none; }
+  }
 
   .pay-facts {
     width: 100%; margin: 0; border: 1px solid v.$line; border-radius: 14px; background: v.$panel; overflow: hidden;

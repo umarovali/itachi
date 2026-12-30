@@ -5,8 +5,8 @@ import { dirname, join } from "node:path";
 import { currentPriceKgs, getProduct, isUnitProduct, quantityPriceKgs, unitPricing } from "./catalog.ts";
 import { config } from "./config.ts";
 import { db, nowIso, tx } from "./db.ts";
-import { donix, DonixError, isTelegramSku, telegramUsername, type DonixOrderStatus, type DonixValidateError } from "./donix.ts";
-import { donixPlayer, gameBySlug, normalizeServer } from "./games.ts";
+import { donix, DonixError, isTelegramSku, telegramUsername, type DonixOrderStatus, type DonixValidateError, type DonixValidateResult } from "./donix.ts";
+import { donixPlayer, gameBySlug, normalizeServer, type GameDef } from "./games.ts";
 import { log } from "./log.ts";
 import { CURRENCY_CODES, type CurrencyCode } from "./rates.ts";
 
@@ -119,8 +119,20 @@ const VALIDATE_MESSAGES: Record<DonixValidateError, string> = {
   invalid_uid: "Игровой ID не прошёл проверку. Проверь, правильно ли он введён.",
   invalid_server: "Сервер указан неверно. Проверь, правильно ли он введён.",
   unavailable: "Товар не найден или больше недоступен",
+  no_nickname: "Не удалось получить ник игрока. Проверь ID или напиши в поддержку.",
 };
 export const validateMessage = (error: DonixValidateError = "invalid_uid") => VALIDATE_MESSAGES[error];
+
+export async function validatePlayer(game: GameDef, sku: string, fields: Record<string, string>): Promise<DonixValidateResult> {
+  const player = donixPlayer(game, fields);
+  const check = await donix.validate(sku, player.uid, player.server);
+  if (!check.ok || check.nickname || game.noNickname) return check;
+  if (game.nicknameSku && game.nicknameSku !== sku) {
+    const lookup = await donix.validate(game.nicknameSku, player.uid, player.server);
+    if (lookup.ok && lookup.nickname) return { ...check, nickname: lookup.nickname };
+  }
+  return { ok: false, error: "no_nickname" };
+}
 
 export async function createOrder(input: CreateOrderInput): Promise<Order> {
   const game = gameBySlug(input.game);
@@ -151,8 +163,7 @@ export async function createOrder(input: CreateOrderInput): Promise<Order> {
       throw new UserError(`Количество: от ${product.unit_min} до ${product.unit_max}`);
   }
 
-  const player = donixPlayer(game, fields);
-  const check = await donix.validate(product.sku, player.uid, player.server);
+  const check = await validatePlayer(game, product.sku, fields);
   if (!check.ok) throw new UserError(validateMessage(check.error));
 
   const promoCode = input.promoCode?.trim().toUpperCase() || null;

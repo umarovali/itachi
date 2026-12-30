@@ -16,7 +16,7 @@ export interface DonixProduct {
   needsServer?: boolean;
 }
 
-export type DonixValidateError = "invalid_uid" | "invalid_server" | "unavailable";
+export type DonixValidateError = "invalid_uid" | "invalid_server" | "unavailable" | "no_nickname";
 
 export interface DonixValidateResult {
   ok: boolean;

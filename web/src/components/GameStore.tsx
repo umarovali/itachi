@@ -1,6 +1,6 @@
 import { GemCluster, IconCoin, IconFire, IconGrid, IconSparkle, IconStar, IconTicket, IconTypeGem } from "./Icons";
 import { WinterHero } from "./Winter";
-import { useEffect, useMemo, useState, type CSSProperties, type ReactElement } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement } from "react";
 import type { Game } from "../data/games";
 import { clearActiveOrder, loadActiveOrder, rememberOrder, saveActiveOrder } from "../lib/active-order";
 import { api, type Order, type Product } from "../lib/api";
@@ -45,6 +45,7 @@ type Group = readonly [string, string, Product[]];
 const QTY_PRESETS = [50, 100, 250, 500, 1000, 2500, 5000];
 const QTY_DEFAULT = 100;
 const QTY_STEP = 50;
+const CHECK_DELAY_MS = 700;
 const clampQty = (u: NonNullable<Product["unit"]>, n: number) => Math.min(u.max, Math.max(u.min, Math.round(n)));
 const unitTotal = (u: NonNullable<Product["unit"]>, n: number) => Math.max(1, Math.ceil(u.priceKgs * n - 1e-9));
 const saleFirst = (items: Product[]) => [...items].sort((a, b) => Number(onSale(b)) - Number(onSale(a)));
@@ -66,7 +67,7 @@ function useCountdown(until: string | undefined) {
 
 type CatalogSort = "cheap" | "expensive" | "popular";
 
-type Validation = { state: "idle" } | { state: "checking" } | { state: "ok"; nickname: string; key: string } | { state: "error"; message: string };
+type Validation = { state: "idle" } | { state: "checking" } | { state: "ok"; nickname: string; key: string } | { state: "error"; message: string; key: string };
 
 export default function GameStore({ game }: { game: Game }) {
   const { catalog, catalogError, currency, priceOf, display } = useStore();
@@ -176,18 +177,37 @@ export default function GameStore({ game }: { game: Game }) {
 
   const updateField = (key: string, value: string) => setFields((prev) => ({ ...prev, [key]: value }));
 
-  const checkPlayer = async () => {
-    if (!fieldsFilled) return setValidation({ state: "error", message: t("err.fillPlayer") });
-    setValidation({ state: "checking" });
-    try {
-      const sku = (selected ?? gameProducts[0])?.sku;
-      if (!sku) return setValidation({ state: "error", message: t("err.catalogWait") });
-      const res = await api.validatePlayer(game.slug, sku, fields);
-      setValidation(res.ok ? { state: "ok", nickname: res.nickname ?? "", key: fieldsKey } : { state: "error", message: res.error ?? t("err.idNotFound") });
-    } catch (e) {
-      setValidation({ state: "error", message: (e as Error).message || t("err.checkFailed") });
-    }
-  };
+  const checkSku = useRef<string>();
+  checkSku.current = (selected ?? gameProducts[0])?.sku;
+  const catalogReady = gameProducts.length > 0;
+  const [checkAttempt, setCheckAttempt] = useState(0);
+
+  useEffect(() => {
+    setValidation({ state: "idle" });
+    if (step !== 1 || !fieldsFilled || !catalogReady) return;
+    let alive = true;
+    const timer = setTimeout(async () => {
+      if (!checkSku.current) return;
+      setValidation({ state: "checking" });
+      let next: Validation;
+      try {
+        const res = await api.validatePlayer(game.slug, checkSku.current, fields);
+        next =
+          res.ok
+            ? { state: "ok", nickname: res.nickname ?? "", key: fieldsKey }
+            : { state: "error", message: res.error ?? t("err.idNotFound"), key: fieldsKey };
+      } catch (e) {
+        next = { state: "error", message: (e as Error).message || t("err.checkFailed"), key: fieldsKey };
+      }
+      if (!alive) return;
+      setValidation(next);
+      if (next.state === "ok") setStatus("");
+    }, CHECK_DELAY_MS);
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+    };
+  }, [game.slug, fieldsKey, fieldsFilled, catalogReady, step, checkAttempt]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const applyPromo = async () => {
     const code = promoCode.trim().toUpperCase();
@@ -203,11 +223,14 @@ export default function GameStore({ game }: { game: Game }) {
     }
   };
 
+  const accountText = (values: Record<string, string>) =>
+    game.fields.map((f) => trText(f.options?.find((o) => o.value === values[f.key])?.label ?? values[f.key] ?? "")).join(" · ");
+
   const goToPayment = async () => {
     if (!selected) return setStatus(t("err.selectItem"));
     if (unit && !qtyValid) return setStatus(t("qty.invalid", { min: unit.min, max: unit.max }));
     if (!fieldsFilled) return setStatus(t("err.fillPlayer"));
-    if (!validated) return setStatus(t("err.pressCheck"));
+    if (!validated) return setStatus(validation.state === "error" ? validation.message : t("err.waitCheck"));
     setStatus("");
     setBusy(true);
     try {
@@ -490,23 +513,24 @@ export default function GameStore({ game }: { game: Game }) {
                 </label>
               ))}
 
-              <div className="player-check">
-                <button type="button" className="btn btn--ghost" onClick={checkPlayer} disabled={validation.state === "checking" || !fieldsFilled}>
-                  {validation.state === "checking" ? t("checking") : t("check")}
-                </button>
+              <div className="player-check" role="status" aria-live="polite">
+                {validation.state === "idle" && <span className="player-check__hint">{t("check.hint")}</span>}
+                {validation.state === "checking" && <span className="player-check__hint">{t("checking")}</span>}
                 {validated && validation.state === "ok" && (
-                  <span className="player-check__ok">
-                    {validation.nickname ? (
-                      <>
-                        ✓ {t("player")} <b>{validation.nickname}</b>
-                      </>
-                    ) : (
-                      <>✓ {t("player.accepted")}</>
-                    )}
-                  </span>
+                  <div className={`player-card ${validation.nickname ? "" : "player-card--warn"}`}>
+                    <span>{validation.nickname ? t("nick.yours") : t("nick.id")}</span>
+                    <b>{validation.nickname || accountText(fields)}</b>
+                    <small>{validation.nickname ? t("nick.confirm") : t("nick.none")}</small>
+                  </div>
                 )}
-                {validation.state === "ok" && !validated && <span className="player-check__warn">{t("changed")}</span>}
-                {validation.state === "error" && <span className="player-check__warn">{validation.message}</span>}
+                {validation.state === "error" && (
+                  <>
+                    <span className="player-check__warn">{validation.message}</span>
+                    <button type="button" className="btn btn--ghost" onClick={() => setCheckAttempt((n) => n + 1)}>
+                      {t("check.retry")}
+                    </button>
+                  </>
+                )}
               </div>
 
               <label>
@@ -545,6 +569,11 @@ export default function GameStore({ game }: { game: Game }) {
 
         {step === 2 && order && (
           <div className="payment-box">
+            <div className={`player-card ${order.nickname ? "" : "player-card--warn"}`}>
+              <span>{t("nick.order")}</span>
+              <b>{order.nickname || accountText(order.fields)}</b>
+              <small>{order.nickname ? accountText(order.fields) : t("nick.none")}</small>
+            </div>
             <PaymentOptions order={order} tab={payTab} country={payCountry} onTab={setPayTab} onCountry={setPayCountry} />
             {payTab === "kg" && (
               <div className="payment-box__notice">

@@ -8,6 +8,7 @@ const MESSAGES: Record<string, string> = {
   "товар не найден": "srv.productGone",
   "заполни данные игрока": "err.fillPlayer",
   "игровой id не прошёл проверку. проверь, правильно ли он введён": "srv.idInvalid",
+  "не удалось получить ник игрока. проверь id или напиши в поддержку": "srv.noNickname",
   "сервер указан неверно. проверь, правильно ли он введён": "srv.serverInvalid",
   "промокод не найден или уже использован": "srv.promoInvalid",
   "заказ не найден": "srv.orderNotFound",

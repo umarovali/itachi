@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { FOREIGN_CARD, FOREIGN_PAY_ENABLED, PAY_LINK, PAY_METHOD_ID, RU_PHONE } from "../data/payment-methods";
+import { FOREIGN_CARD, FOREIGN_PAY_ENABLED, PAY_LINK, PAY_METHOD_ID, PAY_QR_IMAGE, RU_PHONE } from "../data/payment-methods";
 import type { Order } from "../lib/api";
 import { PAY_CURRENCY, formatMoney, somToDisplay, type CurrencyCode } from "../lib/currency";
 import { useI18n } from "../lib/i18n";
@@ -65,6 +65,7 @@ interface Props {
 export default function PaymentOptions({ order, tab, country, onTab, onCountry }: Props) {
   const { t } = useI18n();
   const { catalog } = useStore();
+  const [way, setWay] = useState<"link" | "qr">("link");
   const som = formatMoney(order.amount, PAY_CURRENCY);
 
   const local = COUNTRY_CURRENCY[country];
@@ -98,12 +99,41 @@ export default function PaymentOptions({ order, tab, country, onTab, onCountry }
 
       {tab === "kg" && (
         <div className="pay-panel pay-panel--kg">
-          <p>{t("pay.instr")}</p>
-          <div className="payment-box__amount">{som}</div>
-          <a className="btn btn--primary payment-box__pay" href={PAY_LINK} target="_blank" rel="noreferrer">
-            {t("pay.btn", { amount: som })}
-          </a>
-          <small className="payment-box__hint">{t("pay.hint")}</small>
+          <div className="pay-tabs pay-tabs--two" role="tablist" aria-label={t("fp.method")}>
+            {(["link", "qr"] as const).map((w) => (
+              <button key={w} type="button" role="tab" aria-selected={way === w} className={`pay-tab ${way === w ? "pay-tab--active" : ""}`} onClick={() => setWay(w)}>
+                <span>{t(`pay.way.${w}`)}</span>
+              </button>
+            ))}
+          </div>
+
+          {way === "link" && (
+            <>
+              <p>{t("pay.instr")}</p>
+              <div className="payment-box__amount">{som}</div>
+              <a className="btn btn--primary payment-box__pay" href={PAY_LINK} target="_blank" rel="noreferrer">
+                {t("pay.btn", { amount: som })}
+              </a>
+              <small className="payment-box__hint">{t("pay.hint")}</small>
+            </>
+          )}
+
+          {way === "qr" && (
+            <>
+              <div className="payment-box__amount">{som}</div>
+              <div className="pay-qr">
+                <img src={PAY_QR_IMAGE} width={260} height={260} alt={t("qr.alt")} />
+                <a className="pay-copy" href={PAY_QR_IMAGE} download="faapay-qr.png">
+                  {t("qr.save")}
+                </a>
+              </div>
+              <ol className="pay-steps">
+                <li>{t("qr.s1")}</li>
+                <li>{t("qr.s2")}</li>
+                <li>{t("qr.s3", { amount: som })}</li>
+              </ol>
+            </>
+          )}
         </div>
       )}
 
