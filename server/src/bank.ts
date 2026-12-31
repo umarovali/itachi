@@ -14,6 +14,8 @@ export interface BankPayment {
   text: string;
   duplicate: number;
   order_id: string | null;
+  verdict: "match" | "late" | "duplicate" | "ambiguous" | "settled" | null;
+  verdict_orders: string | null;
   received_at: string;
 }
 
@@ -108,13 +110,14 @@ function evaluate(p: BankPayment): Verdict {
 
 async function act(p: BankPayment, v: Verdict): Promise<void> {
   if (v.kind === "idle") return;
+  const orderIds = v.kind === "ambiguous" ? v.orderIds : [v.orderId];
+  db.prepare("UPDATE bank_payments SET verdict = ?, verdict_orders = ? WHERE id = ?").run(v.kind, orderIds.join(","), p.id);
   if (v.kind === "settled") {
     link(p.id, v.orderId);
     log.info(`bank #${p.id}: linked to already confirmed order ${v.orderId}`);
     return;
   }
   const mode = getBankMode();
-  const orderIds = v.kind === "ambiguous" ? v.orderIds : [v.orderId];
   log.info(`bank #${p.id}: ${p.amount} KGS → ${v.kind} ${orderIds.join(", ")} (mode ${mode})`);
   if (mode === "log") return;
   if (mode === "auto" && v.kind === "match") {

@@ -1,6 +1,6 @@
 import { addAdmin, claimSuperadmin, getAdmin, getSuperadmin, isAdmin, isSuperadmin, listAdmins, prepareClaimCode, removeAdmin } from "./admins.ts";
 import { decideLogin, destroySessionsOf, findLoginByCode } from "./auth.ts";
-import { bankEnabled, bankEvents, getBankMode, recentBankPayments, setBankMode, type BankMode, type BankNotice } from "./bank.ts";
+import { bankEnabled, bankEvents, getBankMode, recentBankPayments, setBankMode, type BankMode, type BankNotice, type BankPayment } from "./bank.ts";
 import { getMarkupPercent, setMarkupPercent, syncProducts } from "./catalog.ts";
 import { config } from "./config.ts";
 import { db } from "./db.ts";
@@ -193,6 +193,53 @@ async function onBankNotice({ kind, payment, orderIds }: BankNotice): Promise<vo
   await toAdmins(`${got}\n${text}`, kind === "match" ? [[{ text: "✅ Подтвердить", callback_data: `ok:${orderIds[0]}` }]] : undefined);
 }
 
+const ORDER_STATUS_SHORT: Record<Order["status"], string> = {
+  awaiting_payment: "🕐 покупатель ещё не нажал «Я оплатил»",
+  payment_check: "👀 ждёт твоего подтверждения",
+  confirmed: "⚠️ подтверждён, но не ушёл в Donix",
+  sending: "⏳ отправляется в Donix",
+  processing: "⏳ Donix выполняет",
+  completed: "✅ выполнен",
+  failed: "🔴 ошибка Donix",
+  refunded: "🔴 возврат от Donix",
+  customer_refunded: "💸 деньги возвращены",
+  rejected: "❌ отклонён",
+  expired: "⌛ истёк или отменён",
+};
+
+const VERDICT_LINE: Record<NonNullable<BankPayment["verdict"]>, string> = {
+  match: "🟢 Авто: точное совпадение",
+  ambiguous: "🟡 Авто: оставил бы тебе — одинаковая сумма у нескольких заказов",
+  late: "🟡 Авто: оставил бы тебе — деньги пришли позже срока",
+  duplicate: "🟡 Авто: оставил бы тебе — похоже на повтор уведомления",
+  settled: "⚪ Авто: не понадобился — заказ подтвердили раньше",
+};
+
+function bankPaymentText(p: BankPayment): string {
+  const when = new Date(p.received_at).toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  const lines = [`💵 <b>${p.amount === null ? "Сумма не распознана" : som(p.amount)}</b> · ${when}`];
+  const ids = p.order_id ? [p.order_id] : (p.verdict_orders?.split(",") ?? []);
+  for (const id of ids) {
+    const order = getOrder(id);
+    if (order) lines.push(`🧾 <b>#${id}</b> — ${ORDER_STATUS_SHORT[order.status]}`);
+  }
+  if (!ids.length) lines.push("▫️ Подходящего заказа нет");
+  if (p.verdict) lines.push(VERDICT_LINE[p.verdict]);
+  else if (p.duplicate) lines.push("▫️ Возможен повтор уведомления");
+  return lines.join("\n");
+}
+
+export function bankReport(): string {
+  const payments = recentBankPayments();
+  return [
+    `🏦 Режим: <b>${BANK_MODE_LABEL[getBankMode()]}</b>`,
+    ...(bankEnabled() ? [] : ["⚠️ BANK_HOOK_KEY не задан — уведомления не принимаются."]),
+    payments.length ? "<b>Последние поступления</b>" : "Поступлений пока не было.",
+    ...payments.map(bankPaymentText),
+    "Сменить: /autopay журнал | подсказки | авто",
+  ].join("\n\n");
+}
+
 const HELP = [
   "<b>Команды</b>",
   "/orders — заказы, которые ждут проверки",
@@ -333,23 +380,7 @@ async function handleCommand(chatId: number, fromId: number, text: string): Prom
         setBankMode(mode);
         log.info(`bank mode → ${mode} by ${fromId}`);
       }
-      const rows = recentBankPayments().map((p) => {
-        const when = new Date(p.received_at).toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
-        const sum = p.amount === null ? "сумма не распознана" : som(p.amount);
-        return `${when} · <b>${sum}</b>${p.duplicate ? " · возможен повтор" : ""}${p.order_id ? ` → #${p.order_id}` : " · без заказа"}`;
-      });
-      await sendMessage(
-        chatId,
-        [
-          `🏦 Режим: <b>${BANK_MODE_LABEL[getBankMode()]}</b>`,
-          bankEnabled() ? "" : "⚠️ BANK_HOOK_KEY не задан — уведомления не принимаются.",
-          "",
-          rows.length ? "<b>Последние поступления</b>" : "Поступлений пока не было.",
-          ...rows,
-          "",
-          "Сменить: /autopay журнал | подсказки | авто",
-        ].join("\n"),
-      );
+      await sendMessage(chatId, bankReport());
       return;
     }
     case "/sync": {
@@ -523,10 +554,16 @@ export function startBot(): void {
         await tg("setMyCommands", {
           commands: [
             { command: "orders", description: "Заказы на проверке" },
+            { command: "autopay", description: "Поступления из банка и автопроверка" },
             { command: "problems", description: "Заказы с ошибками" },
+            { command: "order", description: "Карточка заказа: /order КОД" },
             { command: "balance", description: "Баланс Donix" },
             { command: "stats", description: "Статистика за сегодня" },
             { command: "rates", description: "Курсы и наценка" },
+            { command: "markup", description: "Поменять наценку: /markup 12" },
+            { command: "sync", description: "Обновить каталог из Donix" },
+            { command: "promo", description: "Создать промокод: /promo КОД 5" },
+            { command: "promo_off", description: "Выключить промокод: /promo_off КОД" },
             { command: "help", description: "Все команды" },
           ],
         });

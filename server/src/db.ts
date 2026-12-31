@@ -110,6 +110,8 @@ for (const sql of [
   "ALTER TABLE products ADD COLUMN unit_min INTEGER",
   "ALTER TABLE products ADD COLUMN unit_max INTEGER",
   "ALTER TABLE orders ADD COLUMN quantity INTEGER",
+  "ALTER TABLE bank_payments ADD COLUMN verdict TEXT",
+  "ALTER TABLE bank_payments ADD COLUMN verdict_orders TEXT",
 ]) {
   try {
     db.exec(sql);
