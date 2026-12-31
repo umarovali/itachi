@@ -3,6 +3,7 @@ import { createReadStream, existsSync } from "node:fs";
 import type { IncomingHttpHeaders } from "node:http";
 import express, { type NextFunction, type Request, type Response } from "express";
 import { z } from "zod";
+import { isBankKey, receiveBankNotification } from "./bank.ts";
 import { getProduct, publicCatalog } from "./catalog.ts";
 import { config } from "./config.ts";
 import { db, nowIso } from "./db.ts";
@@ -100,6 +101,12 @@ export function createApp() {
       log.error("Donix webhook: bad body", (e as Error).message);
       return res.status(400).json({ error: "bad body" });
     }
+    res.json({ ok: true });
+  });
+
+  app.post("/api/bank/:key", rateLimit("bank", 60, 60_000), express.raw({ type: () => true, limit: "10kb" }), (req, res) => {
+    if (!isBankKey(req.params.key)) return res.status(404).json({ error: "Not found" });
+    if (Buffer.isBuffer(req.body)) receiveBankNotification(req.body.toString("utf8"));
     res.json({ ok: true });
   });
 

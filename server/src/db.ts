@@ -91,6 +91,16 @@ db.exec(`
     key         TEXT PRIMARY KEY,
     received_at TEXT NOT NULL
   );
+
+  CREATE TABLE IF NOT EXISTS bank_payments (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    amount      REAL,
+    text        TEXT NOT NULL,
+    duplicate   INTEGER NOT NULL DEFAULT 0,
+    order_id    TEXT UNIQUE REFERENCES orders(id),
+    received_at TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS bank_payments_amount ON bank_payments(amount, received_at);
 `);
 
 for (const sql of [

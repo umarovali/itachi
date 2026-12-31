@@ -1,5 +1,6 @@
 import { addAdmin, claimSuperadmin, getAdmin, getSuperadmin, isAdmin, isSuperadmin, listAdmins, prepareClaimCode, removeAdmin } from "./admins.ts";
 import { decideLogin, destroySessionsOf, findLoginByCode } from "./auth.ts";
+import { bankEnabled, bankEvents, getBankMode, recentBankPayments, setBankMode, type BankMode, type BankNotice } from "./bank.ts";
 import { getMarkupPercent, setMarkupPercent, syncProducts } from "./catalog.ts";
 import { config } from "./config.ts";
 import { db } from "./db.ts";
@@ -171,6 +172,27 @@ async function onOrderEvent(e: OrderEvent): Promise<void> {
   }
 }
 
+const BANK_MODE_LABEL: Record<BankMode, string> = {
+  log: "журнал — только записываю поступления",
+  hint: "подсказки — пишу, какой заказ оплачен, подтверждаете вы",
+  auto: "авто — подтверждаю точные совпадения сам",
+};
+const BANK_MODE_ALIASES: Record<string, BankMode> = { журнал: "log", log: "log", подсказки: "hint", hint: "hint", авто: "auto", auto: "auto" };
+
+async function onBankNotice({ kind, payment, orderIds }: BankNotice): Promise<void> {
+  const got = `💵 Поступление <b>${som(payment.amount ?? 0)}</b> в ${fmtTime(payment.received_at)}`;
+  const ids = orderIds.map((id) => `<b>#${id}</b>`).join(", ");
+  if (kind === "auto") return void (await toAdmins(`🤖 ${got}\nЗаказ ${ids} подтверждён автоматически.`));
+  if (!orderIds.some((id) => getOrder(id)?.status === "payment_check")) return;
+  const text = {
+    match: `Точно подходит заказ ${ids}.`,
+    late: `Подходит заказ ${ids}, но деньги пришли позже срока оплаты. Проверь банк.`,
+    duplicate: `Подходит заказ ${ids}, но такое же уведомление было меньше минуты назад — возможно, это повтор. Проверь банк.`,
+    ambiguous: `Одинаковая сумма у нескольких заказов: ${ids}. Проверь банк и подтверди нужный.`,
+  }[kind];
+  await toAdmins(`${got}\n${text}`, kind === "match" ? [[{ text: "✅ Подтвердить", callback_data: `ok:${orderIds[0]}` }]] : undefined);
+}
+
 const HELP = [
   "<b>Команды</b>",
   "/orders — заказы, которые ждут проверки",
@@ -180,6 +202,7 @@ const HELP = [
   "/stats — статистика за сегодня",
   "/rates — курсы валют",
   "/markup 12 — поменять наценку (%)",
+  "/autopay — поступления из банка и режим автопроверки",
   "/sync — обновить каталог из Donix",
   "/promo КОД 5 [лимит] — создать промокод на 5%",
   "/promo_off КОД — выключить промокод",
@@ -300,6 +323,33 @@ async function handleCommand(chatId: number, fromId: number, text: string): Prom
       if (!Number.isFinite(v) || v < 0 || v > 300) return void (await sendMessage(chatId, `Сейчас наценка ${getMarkupPercent()}%. Пример: /markup 12`));
       setMarkupPercent(v);
       await sendMessage(chatId, `✅ Наценка теперь <b>${v}%</b>. Цены на сайте пересчитаны.`);
+      return;
+    }
+    case "/autopay": {
+      if (args[0]) {
+        if (!superadmin) return void (await sendMessage(chatId, "Режим меняет только суперадмин."));
+        const mode = BANK_MODE_ALIASES[args[0].toLowerCase()];
+        if (!mode) return void (await sendMessage(chatId, "Режимы: /autopay журнал, /autopay подсказки, /autopay авто"));
+        setBankMode(mode);
+        log.info(`bank mode → ${mode} by ${fromId}`);
+      }
+      const rows = recentBankPayments().map((p) => {
+        const when = new Date(p.received_at).toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+        const sum = p.amount === null ? "сумма не распознана" : som(p.amount);
+        return `${when} · <b>${sum}</b>${p.duplicate ? " · возможен повтор" : ""}${p.order_id ? ` → #${p.order_id}` : " · без заказа"}`;
+      });
+      await sendMessage(
+        chatId,
+        [
+          `🏦 Режим: <b>${BANK_MODE_LABEL[getBankMode()]}</b>`,
+          bankEnabled() ? "" : "⚠️ BANK_HOOK_KEY не задан — уведомления не принимаются.",
+          "",
+          rows.length ? "<b>Последние поступления</b>" : "Поступлений пока не было.",
+          ...rows,
+          "",
+          "Сменить: /autopay журнал | подсказки | авто",
+        ].join("\n"),
+      );
       return;
     }
     case "/sync": {
@@ -451,6 +501,10 @@ export function startBot(): void {
   let queue = Promise.resolve();
   orderEvents.on("event", (e) => {
     queue = queue.then(() => onOrderEvent(e)).catch((err) => log.error("bot event failed", err));
+  });
+
+  bankEvents.on("notice", (n) => {
+    queue = queue.then(() => onBankNotice(n)).catch((err) => log.error("bank notice failed", err));
   });
 
   setInterval(() => {

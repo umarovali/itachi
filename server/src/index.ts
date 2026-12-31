@@ -1,3 +1,4 @@
+import { startBankMatching } from "./bank.ts";
 import { startBot } from "./bot.ts";
 import { syncProducts } from "./catalog.ts";
 import { config } from "./config.ts";
@@ -22,6 +23,7 @@ async function main() {
   every(60_000, expireOrders);
   every(2 * 60_000, pollStuckOrders);
 
+  startBankMatching();
   createApp().listen(config.port, () => log.info(`API запущен: http://localhost:${config.port}`));
   startBot();
 }

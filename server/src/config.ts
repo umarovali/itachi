@@ -21,6 +21,7 @@ export const config = {
     token: str("TELEGRAM_BOT_TOKEN"),
     apiBase: str("TELEGRAM_API_BASE", "https://api.telegram.org").replace(/\/$/, ""),
   },
+  bankHookKey: str("BANK_HOOK_KEY"),
   superadminTgId: num("SUPERADMIN_TG_ID", 0),
 
   defaultMarkupPercent: num("MARKUP_PERCENT", 10),
